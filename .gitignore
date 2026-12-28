@@ -14,3 +14,4 @@ test/emu-db.json
 test/planilha-mestre.xlsx
 test/core.test.js
 .DS_Store
+.netlify/

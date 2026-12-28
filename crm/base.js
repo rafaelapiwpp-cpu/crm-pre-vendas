@@ -9,7 +9,7 @@ export const ui = {
   msgAba: 'modelos', ed: null, edCad: null, pergs: null, ultCampo: null, cxFiltro: 'pend', cxAberto: null, escolha: {},
   relPer: '30', rotInstr: null,
 };
-export const amb = { db: null, sample: null, downloads: null, mcp: undefined, local: !!globalThis.__CRM_LOCAL__, estado: 'carregando', confirmado: false, lento: false, erro: '', temCfg: false, brutos: {}, espera: {}, gravando: {}, pensando: {}, iaOff: false, soVer: false };
+export const amb = { db: null, sample: null, downloads: null, mcp: undefined, local: !!globalThis.__CRM_LOCAL__, online: !!globalThis.__CRM_ONLINE__, estado: 'carregando', confirmado: false, lento: false, erro: '', temCfg: false, brutos: {}, espera: {}, gravando: {}, pensando: {}, iaOff: false, soVer: false };
 export const telas = {}, acoes = {}, entradas = {}, mudancas = {}, envios = {};
 /* Funções chamadas depois de cada desenho da tela (ex.: os gráficos, que precisam da largura real). */
 export const depois = [];
@@ -182,7 +182,7 @@ acoes.toast = () => { const f = acaoToast; acaoToast = null; $('toast').classLis
 const porOrdem = (a, b) => (a.ordem ?? 99) - (b.ordem ?? 99) || (a.id < b.id ? -1 : 1);
 const ORDEM = { lotes: (a, b) => a.criado < b.criado ? 1 : -1, numeros: porOrdem, modelos: porOrdem, cadencias: porOrdem, intencoes: porOrdem, perguntas: porOrdem, calls: (a, b) => a.em < b.em ? -1 : 1, importacoes: (a, b) => a.em < b.em ? 1 : -1, execucoes: (a, b) => a.ini < b.ini ? 1 : -1 };
 const COLECOES = ['numeros', 'leads', 'calls', 'modelos', 'cadencias', 'intencoes', 'perguntas', 'importacoes', 'execucoes', 'lotes'];
-const ERRO = { quota_exceeded: 'O espaço de dados do painel encheu. Apague o que não usa mais e tente de novo.', invalid_argument: 'Não consegui salvar. A sua conta pode estar só com permissão de leitura neste painel.', permission_denied: 'A sua conta só pode ver este painel, não mudar. Peça acesso de edição a quem compartilhou.', revoked: 'Você perdeu o acesso aos dados deste painel. Recarregue a página.', not_granted: 'Este painel está sem permissão para guardar dados.', resource_exhausted: 'Muitas gravações ao mesmo tempo. Espere um instante e tente de novo.', semdb: 'Abra o painel dentro do Claude para salvar.' };
+const ERRO = { quota_exceeded: 'O espaço de dados do painel encheu. Apague o que não usa mais e tente de novo.', invalid_argument: 'Não consegui salvar. A sua conta pode estar só com permissão de leitura neste painel.', permission_denied: 'A sua conta só pode ver este painel, não mudar. Peça acesso de edição a quem compartilhou.', revoked: 'Você perdeu o acesso aos dados deste painel. Recarregue a página.', not_granted: 'Este painel está sem permissão para guardar dados.', resource_exhausted: 'Muitas gravações ao mesmo tempo. Espere um instante e tente de novo.', semdb: 'Abra o painel dentro do Claude para salvar.', unauthenticated: 'Seu acesso expirou. Entre de novo.', semconfig: 'O banco online do site ainda não foi ligado. Quem cuida do sistema precisa conferir as variáveis do Supabase na Netlify.', semtabela: 'O banco online ainda não foi preparado. Quem cuida do sistema precisa rodar o arquivo do banco no Supabase (SQL Editor).' };
 const lidos = new WeakMap();
 function ler(col, d) {
   const b = d.data(); let o = lidos.get(b);
