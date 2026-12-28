@@ -1,0 +1,16 @@
+# gerado
+dist/
+node_modules/
+.vercel/
+# fotos e arquivos que os testes criam
+test/fotos/
+test/dados/
+test/dbnovo/
+test/execs/
+test/lo/
+test/lote1.json
+test/lote2.json
+test/emu-db.json
+test/planilha-mestre.xlsx
+test/core.test.js
+.DS_Store

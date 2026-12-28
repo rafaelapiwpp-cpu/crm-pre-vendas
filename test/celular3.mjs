@@ -1,0 +1,25 @@
+/* Etapa 2 no celular e no tema escuro: Mensagens, editor, Cadências, Roteiro, Caixa e resumo. */
+import { nova, base, foto, fim, ok } from './comum.mjs';
+const { page } = await nova({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const cabe = async nome => { const [w, v] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); ok(w <= v + 1, `${nome}: sem rolagem lateral (${w} em ${v})`); };
+await page.goto(base + '#mensagens'); await page.waitForSelector('.mods'); await cabe('mensagens'); await foto(page, 'g-mensagens', false);
+await page.locator('.mod-c').first().locator('[data-a=mod-abrir]').tap(); await page.waitForSelector('#dlg[open] #ed-v0'); await page.waitForTimeout(200); await foto(page, 'g-editor', false);
+const quantas = async () => (await page.locator('#ed-v1').inputValue()).split('{{empresa').length;
+const antes = await quantas();
+await page.locator('#ed-v1').tap(); await page.locator('[data-a=ed-var][data-x="{{empresa}}"]').tap(); await page.waitForTimeout(100);
+ok(await quantas() === antes + 1 && await page.locator('#ed-v0').inputValue() === await page.evaluate(() => window.__t.dados.get('modelos/abertura').variantes[0]), 'no celular, o botão de inserir põe o campo no texto tocado, e só nele');
+await page.evaluate(() => { document.getElementById('dlg').scrollTop = 99999; }); await page.waitForTimeout(150); await foto(page, 'g-editor-2', false);
+await page.locator('#dlg .jt [data-a=fechar]').tap(); await page.waitForSelector('#conf[open]'); await page.locator('#conf .caixa button:not([type=button])').tap(); await page.waitForSelector('#dlg[open]', { state: 'detached' });
+await page.locator('[data-a=msg-aba][data-v=cadencias]').tap(); await page.waitForSelector('.cad-c'); await cabe('cadencias'); await foto(page, 'g-cadencias', false);
+await page.locator('.cad-c [data-a=cad-abrir]').tap(); await page.waitForSelector('#cd-nome'); await page.waitForTimeout(150); await foto(page, 'g-cad-editor', false);
+await page.locator('#dlg .jt [data-a=fechar]').tap(); await page.waitForSelector('#dlg[open]', { state: 'detached' });
+await page.locator('[data-a=msg-aba][data-v=roteiro]').tap(); await page.waitForSelector('.pergs-ed'); await cabe('roteiro'); await page.locator('.pergs-ed').scrollIntoViewIfNeeded(); await foto(page, 'g-roteiro', false);
+await page.goto(base + '#respostas'); await page.waitForSelector('.abas-num'); await cabe('respostas'); await foto(page, 'g-caixa', false);
+await page.locator('.cx-i').first().locator('[data-a=cx-abrir]').tap(); await page.waitForSelector('.cx-conv.aberta .envio'); await page.waitForTimeout(300); await cabe('resposta aberta'); await foto(page, 'g-caixa-aberta', false);
+await page.goto(base + '#funil'); await page.waitForSelector('.quadro'); await page.locator('.cartao', { hasText: 'Lívia Torres' }).first().scrollIntoViewIfNeeded(); await page.locator('.cartao', { hasText: 'Lívia Torres' }).first().tap();
+await page.waitForSelector('#dlg[open] .jt h2'); await page.locator('#dlg [data-a=resumo]').scrollIntoViewIfNeeded(); await page.locator('#dlg [data-a=resumo]').tap(); await page.waitForSelector('#dlg .resumo-txt'); await page.locator('#dlg .resumo-txt').scrollIntoViewIfNeeded(); await foto(page, 'g-resumo', false);
+const e = await nova({ colorScheme: 'dark' });
+await e.page.goto(base + '#mensagens'); await e.page.waitForSelector('.mods'); await foto(e.page, 'h-mensagens', false);
+await e.page.goto(base + '#respostas'); await e.page.waitForSelector('.abas-num'); await foto(e.page, 'h-caixa', false);
+await e.page.goto(base + '#mensagens'); await e.page.waitForSelector('.mods'); await e.page.locator('.mod-c').first().locator('[data-a=mod-abrir]').click(); await e.page.waitForSelector('#dlg[open] #ed-v0'); await foto(e.page, 'h-editor', false);
+await fim();

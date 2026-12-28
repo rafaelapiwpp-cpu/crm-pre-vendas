@@ -1,0 +1,11 @@
+{
+  "name": "crm-pre-vendas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mini-CRM de pré-vendas por WhatsApp: painel no Claude e versão de teste para a internet.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-web.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

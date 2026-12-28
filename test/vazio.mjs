@@ -1,0 +1,20 @@
+import { nova, base, foto, fim, ok, seed } from './comum.mjs';
+const { page } = await nova({}, []);
+await page.goto(base + '#hoje'); await page.waitForSelector('.comeco');
+ok(await page.locator('.comeco li').count() === 4, 'painel vazio mostra os 4 passos');
+await foto(page, 'v-hoje', false);
+await page.goto(base + '#mensagens'); await page.click('[data-a=msg-exemplo]'); await page.waitForTimeout(800);
+await page.goto(base + '#hoje'); await page.waitForSelector('.comeco');
+ok(await page.locator('.comeco li.feito').count() === 1, 'depois das mensagens de exemplo, 1 passo feito');
+await page.goto(base); await page.waitForSelector('.comeco'); ok(await page.locator('#tela .comeco li').count() === 4, 'o Início de um painel vazio mostra os passos para começar'); await foto(page, 'v-inicio', false);
+for (const t of ['funil', 'comissao', 'respostas', 'numeros', 'rotinas']) { await page.goto(base + '#' + t); await page.waitForTimeout(250); ok(await page.locator('#tela h1').count() === 1, `a tela ${t} abre com o painel vazio`); }
+await page.goto(base + '#relatorios'); await page.waitForTimeout(300);
+ok((await page.locator('main').innerText()).includes('Ainda não há dados'), 'Relatórios de um painel vazio explica que ainda não há dados');
+const m = await nova({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, [...seed.filter(([p]) => p.startsWith('modelos/')), ['config/geral', { ...seed.find(([p]) => p === 'config/geral')[1], demo: false }]]);
+await m.page.goto(base + '#hoje'); await m.page.waitForSelector('.comeco');
+ok(await m.page.locator('.comeco li.feito').count() === 2, 'com nome, agência e mensagens, 2 passos feitos');
+await foto(m.page, 'v-hoje-cel', false);
+const d = await nova({}, seed.filter(([p]) => p === 'config/geral'));
+await d.page.goto(base + '#hoje'); await d.page.waitForSelector('.comeco');
+ok(await d.page.locator('.comeco li.feito').count() === 0, 'nome e agência de exemplo não contam como feito');
+await fim();

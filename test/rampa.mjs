@@ -1,0 +1,11 @@
+const V='/tmp/claude-0/bundled-skills/2.1.358/d105accb419657cd1008d03245ae9050/dataviz/scripts/validate_palette.js';
+const steps=['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'];
+const s2l=c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4, l2s=c=>{c=Math.max(0,Math.min(1,c));return c<=0.0031308?12.92*c:1.055*c**(1/2.4)-0.055};
+const rgb=h=>[1,3,5].map(i=>s2l(parseInt(h.slice(i,i+2),16)/255));
+const lab=h=>{const[r,g,b]=rgb(h);const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);return[0.2104542553*l+0.793617785*m-0.0040720468*s,1.9779984951*l-2.428592205*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.808675766*s]};
+const hex=([L,a,b])=>{const l=(L+0.3963377774*a+0.2158037573*b)**3,m=(L-0.1055613458*a-0.0638541728*b)**3,s=(L-0.0894841775*a-1.291485548*b)**3;const r=[4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.707614701*s];return'#'+r.map(c=>Math.round(l2s(c)*255).toString(16).padStart(2,'0')).join('')};
+const L=steps.map(lab);
+const at=Lt=>{for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1];if(Lt<=a[0]&&Lt>=b[0]){const t=(a[0]-Lt)/(a[0]-b[0]);return hex(a.map((x,k)=>x+(b[k]-x)*t))}}};
+const ramp=(from,to,n)=>{const a=lab(from)[0],b=lab(to)[0];return Array.from({length:n},(_,i)=>at(a+(b-a)*i/(n-1)))};
+const light=ramp('#84b9f3','#0e3d7e',7), dark=ramp('#cce3fd','#1757ac',7);
+console.log(light.join(','));console.log(dark.join(','));

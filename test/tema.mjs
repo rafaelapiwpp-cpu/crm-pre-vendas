@@ -1,0 +1,24 @@
+/* Tema: claro por padrão mesmo com o computador no escuro; o botão do topo liga e desliga o escuro e a escolha fica guardada. */
+import { nova, fim, ok, base, foto } from './comum.mjs';
+const fundo = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const { ctx, page } = await nova({ colorScheme: 'dark', tema: 'claro' });
+await page.goto(base); await page.waitForSelector('.ind, .heroi, h1');
+ok(await page.evaluate(() => !document.documentElement.dataset.tema), 'com o computador no escuro, o painel abre no claro');
+ok(await fundo(page) === 'rgb(245, 245, 247)', 'o fundo é o claro (#f5f5f7)');
+ok(await page.getAttribute('#tema', 'aria-pressed') === 'false' && await page.getAttribute('#tema', 'title') === 'Ligar o modo escuro', 'o botão diz que liga o modo escuro');
+await page.click('#tema'); await page.waitForTimeout(60);
+ok(await page.evaluate(() => document.documentElement.dataset.tema) === 'escuro' && await fundo(page) === 'rgb(12, 12, 14)', 'o botão liga o escuro');
+ok(await page.getAttribute('#tema', 'aria-pressed') === 'true' && await page.getAttribute('#tema', 'title') === 'Voltar ao modo claro', 'o botão mostra que está ligado');
+ok(await page.evaluate(() => localStorage.getItem('crm-tema')) === 'escuro', 'a escolha fica guardada');
+await foto(page, 'tema-escuro', false);
+await page.reload(); await page.waitForSelector('#tema');
+ok(await page.evaluate(() => document.documentElement.dataset.tema) === 'escuro', 'depois de recarregar, continua no escuro');
+await page.click('#tema'); await page.waitForTimeout(60);
+ok(await fundo(page) === 'rgb(245, 245, 247)' && await page.evaluate(() => localStorage.getItem('crm-tema')) === 'claro', 'o botão volta ao claro e guarda');
+await page.reload(); await page.waitForSelector('#tema');
+ok(await page.evaluate(() => !document.documentElement.dataset.tema), 'depois de recarregar, continua no claro');
+await foto(page, 'tema-claro', false);
+await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(100);
+ok(await page.isVisible('#tema'), 'no celular o botão do tema aparece');
+await foto(page, 'tema-celular', false);
+await ctx.close(); await fim();

@@ -1,0 +1,21 @@
+/* Planilha exportada do Pipedrive (dados fictícios): a tela Importar reconhece as colunas sozinha. */
+import { nova, base, foto, fim, ok } from './comum.mjs';
+const { page } = await nova();
+await page.goto(base + '#importar'); await page.waitForSelector('.fontes');
+ok((await page.locator('.fontes').innerText()).includes('Do Pipedrive'), 'a tela Importar explica como trazer do Pipedrive');
+await page.setInputFiles('#imp-arq', 'pipedrive-exemplo.xlsx'); await page.waitForSelector('.tabela.pv');
+ok(await page.locator('.pd-nota').count() === 1, 'reconhece a planilha do Pipedrive: ' + (await page.locator('.pd-nota').innerText().catch(() => '')).slice(0, 160));
+ok(await page.locator('#imp-origem').inputValue() === 'Pipedrive', 'a origem vira Pipedrive');
+const col = k => page.locator(`#imp-m-${k} option:checked`).innerText();
+ok(await col('nome') === 'Pessoa - Nome' && await col('tel') === 'Pessoa - Telefone' && await col('empresa') === 'Organização - Nome', `colunas: ${await col('nome')} | ${await col('tel')} | ${await col('empresa')}`);
+const conta = (await page.locator('.partes.conta').innerText()).replace(/\s+/g, ' ');
+ok(/2\s*leads novos entram/.test(conta) && /1\s*repetido/.test(conta) && /1\s*com telefone errado/.test(conta), 'prévia: ' + conta);
+await foto(page, 'p-pipedrive-xlsx');
+await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+await page.click('[data-a=imp-gravar]'); await page.click('#conf .caixa button:not([type=button])'); await page.waitForSelector('.ok-msg'); await page.waitForFunction(() => [...window.__t.dados.keys()].filter(k => k.startsWith('leads/')).length === 50, null, { timeout: 8000 });
+const novos = await page.evaluate(() => [...window.__t.dados].filter(([k, d]) => k.startsWith('leads/') && d.origem === 'Pipedrive').map(([, d]) => d));
+const carla = novos.find(d => d.nome === 'Carla Exemplo');
+ok(novos.length === 2, 'entraram 2 leads com origem Pipedrive');
+ok(carla?.empresa === 'Padaria Exemplo Um' && carla?.campanha === 'Anúncios pagos', 'empresa e canal de origem: ' + carla?.empresa + ' / ' + carla?.campanha);
+ok(/Do Pipedrive: Negócio: Site novo · Funil: Pré-vendas · Etapa: Qualificado · Status: Aberto · Valor: 5000 · Responsável: Usuário Teste/.test(carla?.notas || ''), 'etapa, status e responsável do Pipedrive nas observações: ' + carla?.notas);
+await fim();
