@@ -1,6 +1,6 @@
 /* Tela Relatórios: os resultados de um período por etapa, número, mensagem, origem e closer.
    Só números: nada aqui identifica um lead, então o resumo e a planilha podem ir para quem acompanha o trabalho. */
-import { C, S, ui, amb, html, opcoes, plural, agora, telas, acoes, mudancas, aviso, chip, agendar } from './base.js';
+import { C, S, ui, amb, html, guia, ICO, opcoes, plural, agora, telas, acoes, mudancas, aviso, chip, agendar } from './base.js';
 import { grafico } from './telas.js';
 import { gravarXlsx } from './arquivos.js';
 
@@ -21,7 +21,9 @@ telas.relatorios = () => {
     ${S.leads.length ? html`<div class="botoes"><label for="rel-per" class="per">Período<select id="rel-per" data-c="rel-per">${opcoes(C.PERIODOS, ui.relPer)}</select></label>
       <button class="btn" data-a="rel-copiar">Copiar resumo</button><button class="btn" data-a="rel-baixar">Baixar planilha</button></div>` : ''}</header>`;
   if (!S.leads.length) return html`${cab('Os resultados aparecem quando os primeiros leads entrarem.')}
-    <section class="vazio"><h2>Ainda não há dados</h2><p>Importe a lista de leads e comece os contatos. Aqui você vai ver quantos responderam, quantos viraram call e qual mensagem funciona melhor.</p><div class="botoes"><a class="btn pri" href="#importar">Importar leads</a></div></section>`;
+    ${guia({ icone: ICO.relatorio, titulo: 'Ainda não há dados', texto: 'Aqui você vai ver quantos responderam, quantos viraram call, quantos fecharam e qual mensagem funciona melhor, por número, por origem e por closer. Só números, sem dados de leads.',
+      passos: ['Traga os leads e mande os primeiros contatos.', 'Toda segunda-feira, a rotina Relatório semanal do seu Claude monta o resumo da semana.', 'Para quem acompanha de fora: use "Copiar resumo" ou "Baixar planilha" aqui, ou peça ao seu Claude para analisar os resultados.'],
+      botoes: html`<a class="btn pri" href="#importar">Trazer os leads</a><a class="btn" href="#rotinas">Ver as rotinas</a>` })}`;
   const R = atual(), e = R.ev;
   return html`${cab(`Resultados ${C.doPeriodo(R.p)}${R.p.id === 'tudo' ? '' : ` (${R.p.curto})`}. Só números, sem dados de leads: pode mandar para quem acompanha.`)}
     <ul class="kpis" aria-label="Números do período">

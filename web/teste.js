@@ -1,4 +1,4 @@
-/* Só na versão de teste na internet: a faixa do topo, que explica onde ficam os dados, o botão para recomeçar o teste e, com a tela de login da Vercel, quem entrou e o botão Sair. */
+/* Só na versão de teste na internet: a faixa do topo, que explica onde ficam os dados, o botão para apagar tudo deste navegador e, com a tela de login da Vercel, quem entrou e o botão Sair. */
 import { acoes, confirmar, html } from './base.js';
 import { apagarTudo } from './local.js';
 
@@ -14,10 +14,10 @@ const nome = (() => { try { const m = document.cookie.match(/(?:^|;\s*)crm_usuar
 
 const faixa = document.createElement('div');
 faixa.className = 'teste-web'; faixa.id = 'teste-web';
-faixa.innerHTML = String(html`<span><b>Versão de teste.</b> Os dados são fictícios e ficam só neste navegador. Aqui não há IA nem rotinas do Claude.${nome ? html` Você entrou como <b>${nome}</b>.` : ''}</span><span class="teste-acoes"><button class="btn" data-a="recomecar-teste">Recomeçar o teste</button>${nome ? html`<a class="btn" href="/sair" id="sair">Sair</a>` : ''}</span>`);
+faixa.innerHTML = String(html`<span><b>Versão de teste.</b> Os dados ficam só neste navegador: cada perfil do Chrome guarda os seus. Aqui não há IA, Google direto nem rotinas do Claude.${nome ? html` Você entrou como <b>${nome}</b>.` : ''}</span><span class="teste-acoes"><button class="btn" data-a="recomecar-teste">Apagar tudo deste navegador</button>${nome ? html`<a class="btn" href="/sair" id="sair">Sair</a>` : ''}</span>`);
 document.getElementById('corpo')?.prepend(faixa);
 
 acoes['recomecar-teste'] = async () => {
-  if (!await confirmar({ titulo: 'Recomeçar o teste?', texto: 'Os leads, números e mensagens deste navegador voltam a ser os de teste do começo. O que você mudou aqui se perde.', ok: 'Recomeçar o teste', perigo: true })) return;
+  if (!await confirmar({ titulo: 'Apagar tudo deste navegador?', texto: 'Os leads, números, mensagens e configurações guardados neste navegador saem, e o painel volta vazio. Baixe antes a planilha mestre, em Dados e conexões, se quiser guardar uma cópia. Não dá para desfazer.', ok: 'Apagar tudo', perigo: true })) return;
   apagarTudo(); location.reload();
 };

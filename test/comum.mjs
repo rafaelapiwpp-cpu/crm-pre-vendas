@@ -18,13 +18,14 @@ export const browser = await chromium.launch();
 export const erros = [];
 export async function nova(opts = {}, semente = seed, hora = AGORA) {
   /* tema: 'escuro' liga o modo escuro do painel (o botão do topo). Pedir colorScheme 'dark' também liga, a menos que tema diga 'claro'. */
-  const { tema: t, ...resto } = opts;
+  /* mcp: o Google de mentira pelo conector do Claude (veja mock.js). Sem mcp, o painel fica como fora do Claude no computador. */
+  const { tema: t, mcp, ...resto } = opts;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', ...resto });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await ctx.route(/wa\.me|web\.whatsapp\.com/, r => r.fulfill({ contentType: 'text/html', body: 'whatsapp' }));
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(hora));
-  await page.addInitScript(`window.__SEED__ = ${JSON.stringify(semente)};\n${mock}`);
+  await page.addInitScript(`window.__SEED__ = ${JSON.stringify(semente)};\n${mcp ? `window.__MCP__ = ${JSON.stringify(mcp)};\n` : ''}${mock}`);
   if (t === 'escuro' || (t === undefined && resto.colorScheme === 'dark')) await page.addInitScript(() => { try { localStorage.setItem('crm-tema', 'escuro'); } catch {} });
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erros.push(m.text()); });
   page.on('pageerror', e => erros.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));

@@ -6,18 +6,24 @@ enviando pelos perfis do Chrome (começa em simulação).
 
 O mesmo código roda em dois lugares:
 
-| Onde | Para quê | Onde ficam os dados | IA e rotinas do Claude |
-| --- | --- | --- | --- |
-| Painel no Claude | uso de verdade | na conta do Claude, só para quem tem acesso ao painel | sim |
-| Versão de teste na internet (Vercel) | o time testar e validar | fictícios, só no navegador de cada pessoa | não |
+| Onde | Para quê | Onde ficam os dados | IA e rotinas do Claude | Google (Planilhas, Drive, Docs) |
+| --- | --- | --- | --- | --- |
+| Painel no Claude | uso de verdade | na conta do Claude, os mesmos em todos os perfis do Chrome | sim, o Claude de quem abre, sem custo a mais | sim, pelos conectores de quem abre, só leitura |
+| Versão de teste na internet (Vercel) | o time testar e validar | só no navegador de cada pessoa (cada perfil do Chrome tem a sua cópia) | não | por arquivo baixado ou copiar e colar |
 
-**Não coloque dados reais de leads na versão de teste.** Ela tem login, mas cada navegador guarda a própria cópia dos dados, e nada vai para um banco protegido.
+As duas começam vazias, sem dados de mentira: cada tela mostra como começar, e a tela **Dados e conexões** junta a
+importação de leads (planilha do Google, Excel, CSV, Pipedrive, copiar e colar), o roteiro do Google Docs, a ligação com
+o Claude e a planilha mestre.
+
+**Para dados reais de leads, use o painel no Claude.** A versão de teste tem login e não manda os dados para servidor
+nenhum, mas cada navegador guarda a própria cópia, sem cópia de segurança e sem banco compartilhado.
 
 ## Pastas
 
 - `crm/`: o painel. São os mesmos arquivos do painel no Claude.
-- `web/`: só da versão de teste. `local.js` guarda os dados no navegador e `teste.js` mostra a faixa de teste e o botão "Recomeçar o teste".
-- `test/`: testes automáticos e os dados de teste (`semente.js`, com telefones de DDD 00, que não existe).
+- `web/`: só da versão de teste. `local.js` guarda os dados no navegador (e tira, uma vez só, os dados de teste das versões antigas) e `teste.js` mostra a faixa de teste e o botão "Apagar tudo deste navegador".
+- `crm/dados.js`: o que o painel lê do Google pelos conectores do Claude (só leitura) e os pedidos prontos para o Claude.
+- `test/`: testes automáticos e os dados de teste que só eles usam (`semente.js`, com telefones de DDD 00, que não existe). `test/google.mjs` testa o Google com um conector de mentira.
 - `scripts/build-web.mjs`: monta a versão de teste na pasta `dist/` (é o que a Vercel publica).
 - `middleware.js`: a trava de login da versão de teste, que a Vercel roda no servidor dela.
 

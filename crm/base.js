@@ -9,7 +9,7 @@ export const ui = {
   msgAba: 'modelos', ed: null, edCad: null, pergs: null, ultCampo: null, cxFiltro: 'pend', cxAberto: null, escolha: {},
   relPer: '30', rotInstr: null,
 };
-export const amb = { db: null, sample: null, downloads: null, estado: 'carregando', confirmado: false, lento: false, erro: '', temCfg: false, brutos: {}, espera: {}, gravando: {}, pensando: {}, iaOff: false, soVer: false };
+export const amb = { db: null, sample: null, downloads: null, mcp: undefined, local: !!globalThis.__CRM_LOCAL__, estado: 'carregando', confirmado: false, lento: false, erro: '', temCfg: false, brutos: {}, espera: {}, gravando: {}, pensando: {}, iaOff: false, soVer: false };
 export const telas = {}, acoes = {}, entradas = {}, mudancas = {}, envios = {};
 /* Funções chamadas depois de cada desenho da tela (ex.: os gráficos, que precisam da largura real). */
 export const depois = [];
@@ -26,6 +26,25 @@ export const cor = x => /^#[0-9a-f]{6}$/i.test(x || '') ? x : '#8a8f8c';
 export const opcoes = (lista, atual) => lista.map(([v, t]) => html`<option value="${v}" ${String(v) === String(atual ?? '') ? 'selected' : ''}>${t}</option>`);
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+/* ---------- tela sem dados: o que é, como começar e o botão do primeiro passo ---------- */
+export const ICO = {
+  funil: html`<svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V18l-4 2v-7.5z"/></svg>`,
+  conversa: html`<svg viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4A8 8 0 1 1 20 11.5z"/><path d="M8.5 10h7M8.5 13.5h4"/></svg>`,
+  numero: html`<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>`,
+  mensagem: html`<svg viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5H9L4.5 20V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M8.5 9h7M8.5 12.5h4.5"/></svg>`,
+  rotina: html`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
+  relatorio: html`<svg viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="15.5" y="13" width="3" height="4.5" rx="1"/></svg>`,
+  comissao: html`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.5-.9-1.5-1.4-2.7-1.4-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2.1c1.7.4 2.8 1 2.8 2.3s-1.2 2.1-2.8 2.1c-1.3 0-2.4-.6-2.9-1.6M12 6.4v1.5M12 16.4v1.3"/></svg>`,
+  dados: html`<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>`,
+  claude: html`<svg viewBox="0 0 24 24"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.8 2.8M15.2 15.2 18 18M6 18l2.8-2.8M15.2 8.8 18 6"/></svg>`,
+  google: html`<svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/></svg>`,
+};
+export const guia = ({ icone, titulo, texto, passos = [], botoes = '', rodape = '' }) => html`<section class="guia">
+  ${icone ? html`<span class="guia-ic" aria-hidden="true">${icone}</span>` : ''}
+  <div class="guia-c"><h2>${titulo}</h2><p>${texto}</p>
+    ${passos.length ? html`<ol class="guia-p">${passos.map(p => html`<li><span>${p}</span></li>`)}</ol>` : ''}
+    ${botoes ? html`<div class="botoes">${botoes}</div>` : ''}${rodape ? html`<p class="sub">${rodape}</p>` : ''}</div></section>`;
+
 /* ---------- datas, em palavras simples ---------- */
 const ddmm = d => d.slice(8) + '/' + d.slice(5, 7);
 export function dia(t) { const d = C.spDia(t), h = C.spDia(agora()); return d === h ? 'hoje' : d === C.maisDias(h, 1) ? 'amanhã' : d === C.maisDias(h, -1) ? 'ontem' : ddmm(d); }
@@ -39,7 +58,7 @@ export const lead = id => S.leads.find(l => l.id === id);
 export const nomeEtapa = id => S.cfg.etapas.find(e => e.id === id)?.nome || id;
 export function chip(id, grande) {
   const n = numero(id);
-  return n ? html`<span class="chip ${grande ? 'g' : ''}" style="--c:${cor(n.cor)}"><i></i>${n.apelido}</span>` : html`<span class="chip sem"><i></i>sem número</span>`;
+  return n ? html`<span class="chip ${grande ? 'g' : ''}" style="--c:${cor(n.cor)}"><i></i><span>${n.apelido}</span></span>` : html`<span class="chip sem"><i></i><span>sem número</span></span>`;
 }
 export const etapaTag = id => html`<span class="etp e-${id}"><i></i>${nomeEtapa(id)}</span>`;
 const TEMP = { quente: 'Quente', morno: 'Morno', frio: 'Frio' };
@@ -173,10 +192,12 @@ function ler(col, d) {
 export async function ligar() {
   for (let i = 0; i < 20 && !window.claude?.use; i++) await new Promise(r => setTimeout(r, 100));
   const cl = window.claude;
-  if (!cl?.use) { amb.estado = 'semdb'; return desenhar(); }
+  if (!cl?.use) { amb.estado = 'semdb'; amb.mcp = null; return desenhar(); }
   const relogio = setTimeout(() => { amb.lento = true; desenhar(); }, 10000);
   Promise.resolve().then(() => cl.use('sample')).then(s => { amb.sample = s || null; agendar(); }).catch(() => {});
   Promise.resolve().then(() => cl.use('downloads')).then(d => { amb.downloads = d || null; agendar(); }).catch(() => {});
+  // Os conectores do Google de quem abre o painel (só leitura). A permissão é pedida na primeira leitura, nunca aqui.
+  Promise.resolve().then(() => cl.use('mcp')).then(m => { amb.mcp = m || null; agendar(); }).catch(() => { amb.mcp = null; agendar(); });
   // Quem só pode ver não lê os leads (regra do banco). Sem este aviso, o painel pareceria vazio.
   Promise.resolve().then(() => cl.use('user')).then(u => u?.can?.('data.write')).then(p => { if (p === false) { amb.soVer = true; agendar(); } }).catch(() => {});
   let db = null;
@@ -241,6 +262,8 @@ $('conf').addEventListener('close', () => { const r = resolveConf; resolveConf =
 
 /* ---------- navegação pelo # do endereço ---------- */
 export function ir(t) { if (location.hash === '#' + t) { ui.tela = t; desenhar(); } else location.hash = t; }
+/* Abre uma tela já na parte certa (ex.: Dados e conexões, na parte do Claude). */
+acoes['ir-sec'] = el => { ir(el.dataset.t); setTimeout(() => document.getElementById(el.dataset.s)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
 export function rota() { fechaMenu(); const t = location.hash.slice(1); if (telas[t] && t !== ui.tela) { ui.tela = t; scrollTo(0, 0); } desenhar(); }
 
 /* ---------- barra lateral: recolher no computador, gaveta no celular ---------- */

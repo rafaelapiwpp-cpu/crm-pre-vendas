@@ -1,10 +1,11 @@
-/* As telas: Tarefas de hoje, Funil, Números, Importar e Configurações. */
-import { C, S, ui, amb, F, html, cor, chip, perfil, doPerfil, definirPerfil, etapaTag, tempTag, sinal, opcoes, plural, numero, lead, agora, dataHora, diaSemana, ha, avatar, telas, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarLead, salvarCfg, falhou, agendar, ir, emLotes, emUso, $ } from './base.js';
+/* As telas: Tarefas de hoje, Funil, Números, Dados e conexões e Configurações. */
+import { C, S, ui, amb, F, html, guia, ICO, cor, chip, perfil, doPerfil, definirPerfil, etapaTag, tempTag, sinal, opcoes, plural, numero, lead, agora, dataHora, diaSemana, ha, avatar, telas, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarLead, salvarCfg, falhou, agendar, ir, emLotes, emUso, $ } from './base.js';
 import { comeco, funilCard, maiorQueda } from './inicio.js';
 import { barras, pct } from './graficos.js';
 import { blocoEnvio, blocoIntencao, conversa, emEspera } from './envio.js';
 import { SUB, ORIGENS, proximaTxt, semProxima, mudarEtapa, lerTags } from './ficha.js';
 import { lerArquivo, lerCsv, gravarXlsx } from './arquivos.js';
+import { PEDIDOS, pedido, idDe, lerPlanilha, procurar, baixarDoDrive, lerDoc, erroGoogle, SERV, EH_PLANILHA_G } from './dados.js';
 
 const TIPO = { resposta: 'Responder', call: 'Aviso de call', followup: 'Follow-up', novo: 'Novo contato' };
 const quem = l => l.nome || C.telBonito(l.tel);
@@ -131,8 +132,10 @@ function filtrados() {
     && (!f.parado || (f.parado === 'prazo' ? C.parado(S, l, ag) > 0 : ag - Date.parse(l.upd) >= f.parado * C.DIA && !C.FORA.has(l.etapa) && l.etapa !== 'fechou')));
 }
 telas.funil = () => {
-  if (!S.leads.length) return html`<header class="cab"><div><h1>Funil</h1></div><button class="btn pri" data-a="novo-lead">Novo lead</button></header>
-    <section class="vazio"><h2>Ainda não há leads</h2><p>Importe a sua lista ou cadastre um lead à mão. Cada lead entra na etapa Novo e anda pelo funil conforme a conversa.</p><div class="botoes"><a class="btn pri" href="#importar">Importar leads</a></div></section>`;
+  if (!S.leads.length) return html`<header class="cab"><div><h1>Funil</h1><p class="sub">O caminho de cada lead, do 1º contato ao fechamento.</p></div><button class="btn" data-a="funil-editar">Editar funil</button></header>
+    ${guia({ icone: ICO.funil, titulo: 'O funil ainda está vazio', texto: 'Cada lead entra na etapa Novo e anda sozinho pelo funil conforme a conversa: 1º contato, resposta, qualificação, call e fechamento.',
+      passos: ['Traga a lista de leads: planilha do Google, Excel, CSV, Pipedrive ou copiar e colar.', 'Confira a prévia. O painel tira os repetidos e os telefones errados antes de gravar.', 'Os leads aparecem aqui, no quadro, e a lista de Tarefas de hoje já mostra o 1º contato de cada um.'],
+      botoes: html`<a class="btn pri" href="#importar">Trazer os leads</a><button class="btn" data-a="novo-lead">Cadastrar um lead à mão</button>` })}`;
   const f = ui.fil, ag = agora(), un = k => [...new Set(S.leads.map(l => l[k]).filter(Boolean))].sort(), tags = [...new Set(S.leads.flatMap(l => l.tags))].sort(), camp = un('campanha');
   const sel = (k, rot, ops) => html`<label for="f-${k}">${rot}<select id="f-${k}" data-c="filtro" data-k="${k}"><option value="">Todos</option>${opcoes(ops, f[k])}</select></label>`;
   const fu = C.funil(S), queda = maiorQueda(fu), ativos = S.leads.filter(l => !C.FORA.has(l.etapa) && l.etapa !== 'fechou'), parados = ativos.filter(l => C.parado(S, l, ag)).length;
@@ -148,14 +151,6 @@ telas.funil = () => {
       <li class="dest"><span class="rot-i">Chegaram à call</span><b>${pct(contatados ? chegaramCall / contatados : null)}</b><span class="delta">${chegaramCall} de ${plural(contatados, 'lead contatado', 'leads contatados')}</span></li>
       <li><span class="rot-i">Fecharam</span><b>${fecharam}</b><span class="delta">${pct(chegaramCall ? fecharam / chegaramCall : null)} de quem chegou à call</span></li>
     </ul>
-    <div class="mosaico">
-      <article class="card c7"><header><div><h2>Onde os leads param</h2><p class="sub">Todos os leads, desde o começo. Passe o mouse em cada etapa para ver os detalhes.</p></div></header>
-        ${queda ? html`<p class="chamada">${sinal('alerta')}<span>A maior queda está entre <b>${queda.de}</b> e <b>${queda.para}</b>: só ${pct(queda.taxa)} avançam.</span></p>` : ''}
-        ${funilCard(fu, queda?.i, 'fun')}</article>
-      <article class="card c5"><header><div><h2>Por que saíram</h2><p class="sub">${totSaidas ? plural(totSaidas, 'lead saiu', 'leads saíram') + ' do funil' : 'Nenhum lead saiu do funil'}</p></div></header>
-        ${totSaidas ? barras(saidas.map(x => ({ nome: x.nome, valor: x.n, txt: String(x.n), txt2: pct(x.n / totSaidas), cls: 'e-' + x.id, dica: `${x.nome}\n${plural(x.n, 'lead', 'leads')} (${pct(x.n / totSaidas)} das saídas)` }))) : html`<p class="sub">Quando um lead ficar sem resposta, for perdido, faltar à call ou pedir para sair, ele aparece aqui.</p>`}
-        <p class="sub"><button class="link" data-a="saidas">${ui.saidas ? 'Esconder as saídas do quadro' : 'Mostrar as saídas no quadro'}</button></p></article>
-    </div>
     <section class="filtros" aria-label="Busca e filtros">
       <div class="linha-f"><label for="f-q"><span class="so-leitor">Buscar</span><input id="f-q" type="search" data-i="busca" value="${f.q}" placeholder="Buscar por nome, empresa, cidade ou telefone" autocomplete="off"></label></div>
       <details id="det-filtros"><summary>Filtros${temFiltro() ? ' (ligados)' : ''}</summary><div class="grade">
@@ -169,8 +164,15 @@ telas.funil = () => {
         <label class="marca-c" for="f-semprox"><input id="f-semprox" type="checkbox" data-c="filtro" data-k="semProx" ${f.semProx ? 'checked' : ''}>Só sem próxima ação</label>
         ${temFiltro() ? html`<button class="link" data-a="limpar-filtros">Limpar filtros</button>` : ''}</div></details>
     </section>
-    <p class="nota-q">Arraste o cartão para mudar a etapa. Ela também muda sozinha: quando o lead responde e quando você envia a resposta pronta que a IA escolheu para a mensagem dele.</p>
-    <div id="res">${resultado()}</div>`;
+    <p class="nota-q">${ui.modoFunil === 'quadro' ? 'Arraste o cartão para outra etapa. A etapa também muda sozinha quando o lead responde e quando você envia a resposta pronta.' : 'Clique num lead para abrir a ficha.'}</p>
+    <div id="res">${resultado()}</div>
+    <div class="mosaico analise-f" aria-label="Análise do funil">
+      <article class="card c7"><header><div><h2>Onde os leads param</h2><p class="sub">Todos os leads, desde o começo. Passe o mouse em cada etapa para ver os detalhes.</p></div></header>
+        ${queda ? html`<p class="chamada">${sinal('alerta')}<span>A maior queda está entre <b>${queda.de}</b> e <b>${queda.para}</b>: só ${pct(queda.taxa)} avançam.</span></p>` : ''}
+        ${funilCard(fu, queda?.i, 'fun')}</article>
+      <article class="card c5"><header><div><h2>Por que saíram</h2><p class="sub">${totSaidas ? plural(totSaidas, 'lead saiu', 'leads saíram') + ' do funil' : 'Nenhum lead saiu do funil'}</p></div></header>
+        ${totSaidas ? barras(saidas.map(x => ({ nome: x.nome, valor: x.n, txt: String(x.n), txt2: pct(x.n / totSaidas), cls: 'e-' + x.id, dica: `${x.nome}\n${plural(x.n, 'lead', 'leads')} (${pct(x.n / totSaidas)} das saídas)` }))) : html`<p class="sub">Quando um lead ficar sem resposta, for perdido, faltar à call ou pedir para sair, ele aparece aqui.</p>`}</article>
+    </div>`;
 };
 /* O gráfico simples de etapas (usado também nos relatórios). */
 export function grafico(fu, titulo = 'Onde os leads param') {
@@ -201,7 +203,8 @@ function quadro(ls) {
     return html`<section class="coluna e-${e.id}" data-etapa="${e.id}" aria-label="${e.nome}"><h3>${e.nome} <small>${todos.length}</small></h3>
       <p class="col-sub">${C.FORA.has(e.id) ? 'Saiu do funil' : e.id === 'fechou' ? 'Virou cliente' : prazo ? html`Prazo: ${plural(prazo, 'dia', 'dias')}${nPar ? html` · <b class="px parou">${nPar} ${nPar === 1 ? 'parado' : 'parados'}</b>` : ''}` : 'Sem prazo'}</p>
       <ul>${todos.slice(0, max).map(l => cartao(l, ag))}</ul>${todos.length > max ? html`<button class="link" data-a="secao" data-s="col-${e.id}">Mostrar mais ${todos.length - max}</button>` : ''}</section>`; })}</div>
-    ${ui.saidas ? '' : html`<p class="sub">As saídas (${fora.map(e => e.nome).join(', ')}) somam ${nFora}. <button class="link" data-a="saidas">Mostrar no quadro</button></p>`}`;
+    <p class="sub">${ui.saidas ? html`O quadro está mostrando as saídas (${fora.map(e => e.nome).join(', ')}). <button class="link" data-a="saidas">Esconder as saídas</button>`
+      : html`As saídas (${fora.map(e => e.nome).join(', ')}) somam ${nFora}. <button class="link" data-a="saidas">Mostrar no quadro</button>`}</p>`;
 }
 function lista(ls) {
   const ord = [...ls].sort((a, b) => a.upd < b.upd ? 1 : -1), n = 50 * (ui.pag + 1), ag = agora();
@@ -251,7 +254,9 @@ telas.numeros = () => {
     ${comEnvio.length ? html`<section class="card"><header><div><h2>Retorno de cada número nos últimos 30 dias</h2><p class="sub">Quantos responderam, de quem recebeu o 1º contato por ele. Passe o mouse para ver calls e fechamentos.</p></div><a class="link" href="#relatorios">Ver relatório</a></header>
       ${barras([...comEnvio].sort((a, b) => (taxa(b.resp, b.contatos) ?? 0) - (taxa(a.resp, a.contatos) ?? 0)).map(x => ({ nome: x.apelido, valor: taxa(x.resp, x.contatos) || 0, txt: pct(taxa(x.resp, x.contatos)), txt2: `${x.resp} de ${x.contatos} · ${plural(x.calls, 'call', 'calls')}`, cor: cor(numero(x.id)?.cor),
         dica: `${x.apelido}\n${plural(x.contatos, '1º contato', '1º contatos')}\n${x.resp} responderam (${pct(taxa(x.resp, x.contatos))})\n${plural(x.qualif, 'qualificado', 'qualificados')} · ${plural(x.calls, 'call', 'calls')} · ${x.fecharam} ${x.fecharam === 1 ? 'fechou' : 'fecharam'}` })), 1)}</section>` : ''}
-    ${S.numeros.length ? html`<ul class="nums">${S.numeros.map(n => cartaoNum(n, u[n.id], porNum[n.id]))}</ul>` : html`<section class="vazio"><h2>Nenhum número cadastrado</h2><p>Cadastre cada WhatsApp que você usa para falar com os leads. O painel divide os leads novos entre eles e mostra sempre por qual enviar.</p></section>`}
+    ${S.numeros.length ? html`<ul class="nums">${S.numeros.map(n => cartaoNum(n, u[n.id], porNum[n.id]))}</ul>` : guia({ icone: ICO.numero, titulo: 'Cadastre os seus números de WhatsApp', texto: 'O painel divide os leads novos entre os números e mostra sempre por qual enviar. Cada lead fala com o mesmo número do começo ao fim.',
+      passos: ['Clique em Novo número e anote o apelido (por exemplo, Chip Azul), o número com DDD e onde ele está conectado: o perfil do Chrome ou o celular.', 'Número novo começa em "aquecendo": poucas mensagens por dia, subindo aos poucos, para não ser bloqueado.', 'Usa um perfil do Chrome para cada número? Abra o painel em cada perfil e clique em "Qual número está aqui?", no alto da tela.'],
+      botoes: html`<button class="btn pri" data-a="num-form" data-id="">Novo número</button>` })}
     <section class="card regras"><h2>Como o painel protege os seus números</h2><ul>
       <li><b>Limite por dia.</b> Novos contatos e follow-ups param quando o número chega no limite. Respostas a quem já escreveu não contam.</li>
       <li><b>Número novo começa devagar.</b> Em "aquecendo", o limite começa em ${S.cfg.aquecInicio} por dia e sobe ${S.cfg.aquecPasso} a cada dia.</li>
@@ -306,8 +311,8 @@ const janPerfil = () => {
   const p = perfil();
   return html`<div class="jan"><header class="jt"><h2>Qual WhatsApp está neste perfil do Chrome?</h2><button class="btn" data-a="fechar">Fechar</button></header>
     <p class="sub">Se você usa um perfil do Chrome para cada número, abra o CRM também em cada perfil e escolha aqui o número conectado no WhatsApp Web deste perfil. A lista de hoje passa a mostrar só os leads dele, e o botão Abrir no WhatsApp nunca abre o número errado. A escolha fica guardada só neste navegador.</p>
-    <ul class="perfis">${S.numeros.map(n => html`<li><button class="lin ${p?.id === n.id ? 'on' : ''}" data-a="perfil-usar" data-id="${n.id}" aria-pressed="${p?.id === n.id}">${chip(n.id, true)}<span class="quem"><b>${C.telBonito(n.tel)}</b><small>${n.aparelho || 'Onde está conectado: não anotado'}</small></span>${p?.id === n.id ? html`<span class="dir">Este perfil</span>` : html`<span></span>`}</button></li>`)}
-      <li><button class="lin ${p ? '' : 'on'}" data-a="perfil-usar" data-id="" aria-pressed="${!p}"><span class="ava">∗</span><span class="quem"><b>Todos os números</b><small>Uso um navegador só, ou o celular</small></span>${p ? html`<span></span>` : html`<span class="dir">Agora</span>`}</button></li></ul>
+    <ul class="perfis">${S.numeros.map(n => html`<li><button class="lin ${p?.id === n.id ? 'on' : ''}" data-a="perfil-usar" data-id="${n.id}" aria-pressed="${p?.id === n.id}"><span class="ava cor" style="--c:${cor(n.cor)}" aria-hidden="true"><i></i></span><span class="quem"><b>${n.apelido}</b></span><span class="oque">${C.telBonito(n.tel)} · ${n.aparelho || 'onde está conectado: não anotado'}</span>${p?.id === n.id ? html`<span class="dir">Este perfil</span>` : ''}</button></li>`)}
+      <li><button class="lin ${p ? '' : 'on'}" data-a="perfil-usar" data-id="" aria-pressed="${!p}"><span class="ava n" aria-hidden="true">∗</span><span class="quem"><b>Todos os números</b></span><span class="oque">Uso um navegador só, ou o celular</span>${p ? '' : html`<span class="dir">Agora</span>`}</button></li></ul>
     ${S.cfg.modoWa === 'web' ? '' : html`<p class="nota">Dica: em <a href="#config" data-a="fechar">Configurações</a>, escolha abrir "Direto no WhatsApp Web". Assim o botão abre a conversa no WhatsApp Web deste perfil, sem passar pela página do wa.me.</p>`}</div>`;
 };
 acoes.perfil = () => abrir(janPerfil);
@@ -338,7 +343,7 @@ acoes['num-apagar'] = async el => {
   gravar('numeros/' + n.id, null, 'delete').then(() => { fechar(); aviso('Número apagado.'); }, falhou);
 };
 
-/* ================= Importar ================= */
+/* ================= Dados e conexões: importar leads e ligar o painel ao Google e ao Claude ================= */
 const emLista = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' e ' + a.at(-1) : a[0] || '';
 const novoImp = () => ({ nome: '', abas: null, aba: 0, cab: true, mapa: {}, origem: 'anúncio', campanha: '', tags: '', numero: '', cad: '', ver: 'todos', andando: null, erro: '', feito: null });
 ui.imp = novoImp();
@@ -379,23 +384,142 @@ function previaAtual() {
 }
 telas.importar = () => {
   const im = ui.imp;
-  return html`<header class="cab"><div><h1>Importar</h1><p class="sub">Traga a sua lista de leads. Você confere tudo antes de gravar.</p></div><button class="btn" data-a="novo-lead">Cadastrar um lead à mão</button></header>
-    ${im.andando ? html`<section class="passo"><h2>Gravando os leads…</h2><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${im.andando.total}" aria-valuenow="${im.andando.feitos}" aria-label="Leads gravados"><i style="width:${im.andando.feitos / im.andando.total * 100}%"></i></div><p>${im.andando.feitos} de ${im.andando.total}. Não feche esta página.</p></section>`
-    : im.abas ? html`${passoColunas(im)}${passoPrevia(im)}` : passoOrigem(im)}
+  const cab = html`<header class="cab"><div><h1>Dados e conexões</h1><p class="sub">Tudo o que entra no painel e tudo o que ele conecta, num lugar só. Nada é gravado sem você conferir.</p></div><button class="btn" data-a="novo-lead">Cadastrar um lead à mão</button></header>`;
+  if (im.andando) return html`${cab}<section class="passo"><h2>Gravando os leads…</h2><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${im.andando.total}" aria-valuenow="${im.andando.feitos}" aria-label="Leads gravados"><i style="width:${im.andando.feitos / im.andando.total * 100}%"></i></div><p>${im.andando.feitos} de ${im.andando.total}. Não feche esta página.</p></section>`;
+  if (im.abas) return html`${cab}${passoColunas(im)}${passoPrevia(im)}`;
+  return html`${cab}
+    ${situacaoConexoes()}
+    ${passoOrigem(im)}
+    ${blocoRoteiro()}
+    ${blocoClaude()}
+    <section class="passo" id="dc-copia"><h2>Cópia de segurança e relatórios</h2>
+      <p class="sub">A planilha mestre tem tudo do painel, uma aba para cada coisa: leads, números, mensagens, conversas e calls. Baixe quando quiser guardar uma cópia${amb.local ? ' (nesta versão de teste, os dados ficam só neste navegador)' : ' ou levar para o seu Drive'}.</p>
+      <div class="botoes"><button class="btn" data-a="planilha">Baixar a planilha mestre (.xlsx)</button><a class="btn" href="#relatorios">Ver os relatórios</a></div></section>
     ${S.importacoes.length ? html`<section><h2>Importações feitas</h2><ul class="fila">${S.importacoes.map(i => { const resta = S.leads.filter(l => l.imp === i.id && !l.hist.length).length;
-      return html`<li class="lin fixa"><span class="quem"><b>${i.arquivo}</b><small>${dataHora(i.em)}</small></span><span class="oque">${plural(i.ok, 'lead novo', 'leads novos')} · ${plural(i.dup, 'repetido', 'repetidos')} · ${i.erro} com erro${i.campanha ? ` · ${i.campanha}` : ''}${i.desfeita ? ' · desfeita' : ''}</span>
+      return html`<li class="lin fixa"><span class="ava n ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 13h6M9 16.5h4"/></svg></span><span class="quem"><b>${i.arquivo}</b><small>${dataHora(i.em)}</small></span><span class="oque">${plural(i.ok, 'lead novo', 'leads novos')} · ${plural(i.dup, 'repetido', 'repetidos')} · ${i.erro} com erro${i.campanha ? ` · ${i.campanha}` : ''}${i.desfeita ? ' · desfeita' : ''}</span>
         ${resta ? html`<button class="btn min" data-a="imp-desfazer" data-id="${i.id}">Desfazer (${plural(resta, 'lead', 'leads')} sem contato)</button>` : ''}</li>`; })}</ul></section>` : ''}`;
 };
-const passoOrigem = im => html`<section class="passo"><h2>1. De onde vêm os leads</h2>
+/* Como está cada ligação do painel, em uma olhada. */
+function situacaoConexoes() {
+  const p = perfil(), reais = S.execucoes.some(e => !e.demo), ia = amb.sample && !amb.iaOff;
+  const g = amb.mcp ? ['bom', 'pelo seu Claude', 'Planilhas, Drive e Docs da conta Google conectada no seu Claude. Só leitura.'] : amb.mcp === undefined ? ['info', 'conferindo…', 'Vendo se este painel pode usar os conectores do Google do seu Claude.'] : ['info', 'por arquivo', amb.local ? 'Nesta versão de teste, traga a planilha baixada ou copie e cole. No painel do Claude, ele lê o Google direto.' : 'Abra o painel pelo Claude no computador para ler o Google direto. Aqui, use arquivo ou copiar e colar.'];
+  const it = (nivel, nome, estado, txt) => html`<li>${sinal(nivel)}<div><b>${nome}</b> <span class="sit">${estado}</span><p class="sub">${txt}</p></div></li>`;
+  return html`<section class="passo" aria-label="Situação das conexões"><h2>Situação das conexões</h2><ul class="conex conex-g">
+    ${it('bom', 'Dados do painel', amb.local ? 'neste navegador' : 'na sua conta do Claude', amb.local ? 'Versão de teste: cada navegador guarda os seus dados.' : 'Os mesmos dados em todos os perfis do Chrome em que você abrir o painel.')}
+    ${it(ia ? 'bom' : 'info', 'IA', ia ? 'Claude da sua conta' : 'leitura simples', ia ? 'Lê as respostas e sugere a mensagem certa do roteiro. Sem outra IA e sem custo a mais.' : 'Sem o Claude aqui, o painel lê as respostas por palavras-chave e você confere.')}
+    ${it(g[0], 'Google', g[1], g[2])}
+    ${it(p ? 'bom' : 'info', 'Claude no Chrome', p ? html`neste perfil: ${p.apelido}` : S.numeros.length > 1 ? 'escolha o número' : 'pronto', p ? 'Pedidos deste perfil saem só pelo número dele.' : S.numeros.length > 1 ? 'Diga em "Qual número está aqui?" qual WhatsApp está neste perfil do Chrome.' : 'Em Tarefas de hoje, use "Pedir ao Claude no Chrome".')}
+    ${amb.local ? it('info', 'Rotinas', 'só no painel do Claude', 'As rotinas do Claude leem os dados do painel na conta do Claude. Aqui os dados ficam neste navegador.') : it(reais ? 'bom' : 'info', 'Rotinas', reais ? 'ligadas' : S.cfg.rotinas.link ? 'link salvo' : 'não ligadas', reais ? 'O Claude confere a fila, lê respostas e faz os relatórios nos horários.' : 'Crie as tarefas agendadas no seu Claude, em Rotinas.')}
+    ${it('bom', 'WhatsApp', 'envio assistido', 'Você aperta enviar. A API oficial fica para depois, só com a sua aprovação.')}</ul></section>`;
+}
+const passoOrigem = im => html`<section class="passo" id="dc-leads"><h2>Trazer os leads</h2>
+  <p class="sub">Escolha de onde vêm. Na prévia, o painel tira os repetidos e os telefones errados antes de gravar.</p>
   ${im.feito != null ? html`<p class="ok-msg">${sinal('bom')}<span>Importação concluída: ${plural(im.feito, 'lead novo', 'leads novos')}. <a href="#hoje">Ver a lista de hoje</a></span></p>` : ''}
   ${im.erro ? html`<p class="erro" role="alert">${im.erro}</p>` : ''}
   <div class="fontes">
-    <div><h3>Arquivo do computador</h3><p class="sub">Excel (.xlsx) ou CSV. Se a lista está no Google Planilhas: Arquivo, Fazer download, Microsoft Excel.</p>
+    <div id="dc-google"><h3>Planilha do Google</h3>${fonteGoogle()}</div>
+    <div><h3>Arquivo do computador</h3><p class="sub">Excel (.xlsx) ou CSV. Uma planilha do Google também serve: Arquivo, Fazer download, Microsoft Excel.</p>
       <label class="btn pri arq" for="imp-arq">Escolher arquivo<input id="imp-arq" type="file" accept=".csv,.txt,.tsv,.xlsx" data-c="imp-arq"></label></div>
-    <div><h3>Copiar e colar</h3><label for="imp-colar" class="sub">Copie as linhas na planilha e cole aqui.</label><textarea id="imp-colar" rows="4" data-manter placeholder="Nome   Telefone   Empresa"></textarea><div class="botoes"><button class="btn" data-a="imp-colar">Usar o que colei</button></div></div>
-    <div><h3>Do Pipedrive</h3><p class="sub">No Pipedrive, abra o menu da conta (canto de cima, à direita) e vá em Ferramentas e aplicativos, Exportar dados. Baixe os negócios ou as pessoas em Excel e escolha o arquivo aqui: o painel reconhece as colunas sozinho.</p></div>
-    <div><h3>Direto do Google Drive</h3><p class="sub">Fica disponível quando a conta Google for ligada ao painel. Veja Conexões, em <a href="#config">Configurações</a>.</p></div>
+    <div><h3>Copiar e colar</h3><label for="imp-colar" class="sub">Copie as linhas na planilha (ou a tabela que o seu Claude devolver) e cole aqui.</label><textarea id="imp-colar" rows="4" data-manter placeholder="Nome   Telefone   Empresa"></textarea><div class="botoes"><button class="btn" data-a="imp-colar">Usar o que colei</button></div></div>
+    <div><h3>Do Pipedrive</h3><p class="sub">No Pipedrive, abra o menu da conta (canto de cima, à direita) e vá em Ferramentas e aplicativos, Exportar dados. Baixe os negócios ou as pessoas em Excel e escolha o arquivo aqui: o painel reconhece as colunas sozinho.</p>
+      <label class="btn arq" for="imp-arq-p">Escolher o arquivo do Pipedrive<input id="imp-arq-p" type="file" accept=".csv,.txt,.tsv,.xlsx" data-c="imp-arq"></label></div>
   </div></section>`;
+function fonteGoogle() {
+  const g = ui.g;
+  if (amb.mcp) return html`<p class="sub">Cole o link da planilha ou procure no seu Drive. O painel lê pela conta Google conectada no seu Claude, só para ler.</p>
+    <form data-f="g-planilha" class="linha-f g-form"><label for="g-link"><span class="so-leitor">Link da planilha do Google</span><input id="g-link" name="link" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/…" value="${g.link}" data-manter></label><button class="btn pri" ${g.lendo ? 'disabled' : ''}>${g.lendo ? 'Lendo…' : 'Ler a planilha'}</button></form>
+    ${g.erro && g.onde === 'planilha' ? html`<p class="erro" role="alert">${g.erro}</p>` : ''}
+    <div class="botoes"><button class="btn" data-a="g-procurar" data-q="planilha">Procurar no meu Drive</button></div>`;
+  return html`<p class="sub">${amb.mcp === undefined ? 'Conferindo se este painel pode ler o seu Google… ' : ''}No Google Planilhas: Arquivo, Fazer download, Microsoft Excel, e use "Arquivo do computador". Ou peça ao seu Claude, que já tem o seu Google conectado, para trazer a tabela.</p>
+    <div class="botoes"><button class="btn" data-a="pedido" data-p="planilha">Pedido pronto para o Claude</button></div>`;
+}
+function blocoRoteiro() {
+  return html`<section class="passo" id="dc-roteiro"><h2>Roteiro e mensagens</h2>
+    <p class="sub">As mensagens prontas ficam em Mensagens. O seu roteiro está num Google Docs? ${amb.mcp ? 'O painel lê o documento e você copia os trechos, ou o seu Claude monta as mensagens.' : 'Peça ao seu Claude para ler o documento e montar as mensagens.'}</p>
+    ${ui.g.erro && ui.g.onde === 'doc' ? html`<p class="erro" role="alert">${ui.g.erro}</p>` : ''}
+    <div class="botoes">${amb.mcp ? html`<button class="btn" data-a="g-procurar" data-q="doc">Abrir o roteiro do Google Docs</button>` : ''}<button class="btn" data-a="pedido" data-p="roteiro">Pedido pronto para o Claude</button><a class="btn" href="#mensagens">${S.modelos.length ? 'Abrir Mensagens' : 'Usar as mensagens de exemplo'}</a></div></section>`;
+}
+function blocoClaude() {
+  const p = perfil();
+  return html`<section class="passo" id="dc-claude"><h2>Conectar o Claude</h2>
+    <p class="sub">A inteligência do painel é o próprio Claude da sua conta: não usa outra IA e não tem custo a mais.</p>
+    <div class="grade-c">
+      <div><span class="fonte-ic" aria-hidden="true">${ICO.claude}</span><h3>Claude no Chrome, em cada perfil</h3><ol class="passos-c">
+        <li>Em cada perfil do Chrome (um para cada número), instale a extensão Claude e entre com a sua conta do Claude.</li>
+        <li>Abra este painel no mesmo perfil e diga qual WhatsApp está nele, em "Qual número está aqui?".</li>
+        <li>Em Tarefas de hoje, "Pedir ao Claude no Chrome" monta o pedido: ele lê as respostas novas e prepara as mensagens no WhatsApp Web. Você confere tudo.</li></ol>
+        <div class="botoes">${S.numeros.length > 1 ? html`<button class="btn" data-a="perfil">${p ? `Este perfil: ${p.apelido}` : 'Escolher o número deste perfil'}</button>` : html`<a class="btn" href="#numeros">${S.numeros.length ? 'Ver os números' : 'Cadastrar os números'}</a>`}</div></div>
+      <div><span class="fonte-ic" aria-hidden="true">${ICO.rotina}</span><h3>Rotinas agendadas</h3><p class="sub">Nos horários marcados, o seu Claude confere a fila do dia, lê as respostas com a IA, prepara o resumo de cada call e monta o relatório da semana. Elas não mandam mensagem para lead.</p>
+        <div class="botoes"><a class="btn" href="#rotinas">Ligar as rotinas</a></div></div>
+      <div><span class="fonte-ic" aria-hidden="true">${ICO.mensagem}</span><h3>Pedidos prontos para o seu Claude</h3><p class="sub">Copie e cole numa conversa do Claude, no aplicativo ou no site. Ele usa os conectores do Google da sua conta.</p>
+        <div class="botoes coluna-b">${Object.entries(PEDIDOS).map(([k, x]) => html`<button class="btn" data-a="pedido" data-p="${k}">${x.nome}</button>`)}</div></div>
+    </div></section>`;
+}
+/* ---------- o Google pelo Claude dela: ler uma planilha, procurar no Drive, ler o roteiro ---------- */
+ui.g = { link: '', busca: '', qual: 'planilha', lista: null, procurando: false, lendo: false, erro: '', onde: '', doc: null };
+async function lerDaPlanilha(id) {
+  ui.g = { ...ui.g, lendo: true, erro: '', onde: 'planilha' }; agendar();
+  try { const r = await lerPlanilha(id); ui.g = { ...ui.g, lendo: false, link: '' }; fechar(); if (ui.tela !== 'importar') ir('importar'); recebeAbas(r.nome + ' (planilha do Google)', r.abas); }
+  catch (e) { console.warn('Google:', e?.code || e); ui.g = { ...ui.g, lendo: false, erro: erroGoogle(e, SERV.planilhas), onde: 'planilha' }; agendar(); }
+}
+envios['g-planilha'] = (f, d) => {
+  const link = String(d.get('link') || '').trim(), id = idDe(link);
+  ui.g.link = link; document.activeElement?.blur?.(); // com o campo em foco a tela não se redesenha: sem isso o aviso não aparece
+  if (!id) { ui.g = { ...ui.g, erro: 'Cole o link da planilha do Google. Ele começa com https://docs.google.com/spreadsheets/', onde: 'planilha' }; return agendar(); }
+  lerDaPlanilha(id);
+};
+async function buscarDrive() {
+  const g = ui.g; g.procurando = true; g.erro = ''; agendar();
+  try { g.lista = await procurar(g.qual, g.busca); } catch (e) { console.warn('Google:', e?.code || e); g.lista = null; g.erro = erroGoogle(e, SERV.drive); }
+  g.procurando = false; agendar();
+}
+const janDrive = () => {
+  const g = ui.g, doc = g.qual === 'doc';
+  return html`<div class="jan"><header class="jt"><h2>${doc ? 'Escolha o roteiro no seu Drive' : 'Escolha a planilha no seu Drive'}</h2><button class="btn" data-a="fechar">Fechar</button></header>
+    <p class="sub">${doc ? 'Documentos do Google, os mais recentes primeiro.' : 'Planilhas do Google, Excel e CSV, as mais recentes primeiro.'} O painel só lê o arquivo que você escolher.</p>
+    <form data-f="g-busca" class="linha-f"><label for="g-q"><span class="so-leitor">Buscar pelo nome</span><input id="g-q" name="q" type="search" value="${g.busca}" placeholder="Buscar pelo nome" autocomplete="off" data-manter></label><button class="btn">Buscar</button></form>
+    ${g.erro ? html`<p class="erro" role="alert">${g.erro}</p>` : ''}
+    ${g.procurando ? html`<p class="sub">Procurando no seu Drive…</p>` : g.lendo ? html`<p class="sub">Lendo o arquivo…</p>`
+      : g.lista ? g.lista.length ? html`<ul class="fila g-lista">${g.lista.map(a => html`<li><button class="lin" data-a="g-abrir" data-id="${a.id}" ${g.lendo ? 'disabled' : ''}><span class="ava n ic" aria-hidden="true">${doc ? ICO.google : ICO.dados}</span><span class="quem"><b>${a.nome}</b></span><span class="oque">${/spreadsheet|document/.test(a.tipo) ? (doc ? 'Documento do Google' : 'Planilha do Google') : /csv/.test(a.tipo) ? 'CSV' : 'Excel'}${a.quando && !isNaN(Date.parse(a.quando)) ? ` · mudou ${dataHora(a.quando)}` : ''}</span></button></li>`)}</ul>`
+        : html`<p class="sub">Nada encontrado${g.busca ? ' com este nome' : ''}.</p>` : ''}</div>`;
+};
+acoes['g-procurar'] = el => { ui.g = { ...ui.g, qual: el.dataset.q === 'doc' ? 'doc' : 'planilha', busca: '', lista: null, erro: '', onde: '' }; abrir(janDrive); buscarDrive(); };
+envios['g-busca'] = (f, d) => { ui.g.busca = String(d.get('q') || '').trim(); document.activeElement?.blur?.(); buscarDrive(); };
+acoes['g-abrir'] = async el => {
+  const a = (ui.g.lista || []).find(x => x.id === el.dataset.id); if (!a || ui.g.lendo) return;
+  if (ui.g.qual === 'doc') {
+    ui.g = { ...ui.g, lendo: true, erro: '' }; agendar();
+    try { ui.g = { ...ui.g, lendo: false, doc: await lerDoc(a.id) }; abrir(janDoc, 'larga'); }
+    catch (e) { console.warn('Google:', e?.code || e); ui.g = { ...ui.g, lendo: false, erro: erroGoogle(e, SERV.docs) }; agendar(); }
+    return;
+  }
+  if (EH_PLANILHA_G(a.tipo)) return lerDaPlanilha(a.id);
+  ui.g = { ...ui.g, lendo: true, erro: '' }; agendar();
+  try { const arq = await baixarDoDrive(a), abas = await lerArquivo(arq); ui.g = { ...ui.g, lendo: false }; fechar(); recebeAbas(arq.name, abas); }
+  catch (e) { console.warn('Google:', e?.code || e); ui.g = { ...ui.g, lendo: false, erro: ERRO_ARQ[e?.message] || erroGoogle(e, SERV.drive) }; agendar(); }
+};
+const janDoc = () => {
+  const d = ui.g.doc; if (!d) return '';
+  return html`<div class="jan"><header class="jt"><h2>${d.titulo}</h2><button class="btn" data-a="fechar">Fechar</button></header>
+    <p class="sub">O texto do documento, para você copiar os trechos para as mensagens. Ou copie o pedido pronto e cole no seu Claude: ele monta as mensagens curtas a partir deste roteiro.</p>
+    <textarea id="g-doc-txt" class="instr" rows="14" readonly>${d.texto}</textarea>
+    <div class="botoes"><button class="btn pri" data-a="copiar-campo" data-de="g-doc-txt" data-ok="Texto copiado.">Copiar o texto</button><button class="btn" data-a="pedido" data-p="roteiro" data-com="doc">Pedido pronto para o Claude</button><a class="btn" href="#mensagens" data-a="fechar">Abrir Mensagens</a></div></div>`;
+};
+/* Os pedidos prontos para colar no Claude dela. */
+const janPedido = () => {
+  const t = ui.pedido, x = PEDIDOS[t]; if (!x) return '';
+  return html`<div class="jan"><header class="jt"><h2>${x.nome}</h2><button class="btn" data-a="fechar">Fechar</button></header>
+    <p class="sub">${x.faz} Cole numa conversa do Claude, no aplicativo ou no site.${t === 'analise' && !S.cfg.rotinas.link ? ' O pedido já leva o resumo dos últimos 30 dias, só com números.' : ''}</p>
+    <textarea id="pedido-txt" class="instr" rows="14" readonly>${pedido(t, ui.pedidoCom === 'doc' ? ui.g.doc?.texto?.slice(0, 12000) : '')}</textarea>
+    <div class="botoes"><button class="btn pri" data-a="copiar-campo" data-de="pedido-txt" data-ok="Pedido copiado. Cole numa conversa do Claude.">Copiar o pedido</button></div></div>`;
+};
+acoes.pedido = el => { ui.pedido = el.dataset.p; ui.pedidoCom = el.dataset.com || ''; abrir(janPedido, 'larga'); };
+acoes['copiar-campo'] = async el => {
+  const t = $(el.dataset.de); if (!t) return;
+  try { await navigator.clipboard.writeText(t.value); aviso(el.dataset.ok || 'Copiado.'); }
+  catch { t.focus(); t.select(); aviso('Selecionei o texto. Aperte Ctrl+C para copiar.'); }
+};
+
 function passoColunas(im) {
   const linhas = im.abas[im.aba].linhas, nCol = Math.max(0, ...linhas.slice(0, 50).map(l => l.length));
   const cols = Array.from({ length: nCol }, (_, j) => [j, im.cab ? String(linhas[0]?.[j] || `Coluna ${j + 1}`).slice(0, 40) : `Coluna ${j + 1}: ${String(linhas[0]?.[j] ?? '').slice(0, 24)}`]);
@@ -449,8 +573,7 @@ acoes['imp-desfazer'] = async el => {
 /* ================= Configurações ================= */
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 telas.config = () => {
-  const c = S.cfg, teste = S.leads.filter(l => l.demo).length + S.numeros.filter(n => n.demo).length, ia = amb.sample && !amb.iaOff;
-  const lin = (nome, nivel, estado, txt) => html`<li>${sinal(nivel)}<div><b>${nome}</b> <span class="sit">${estado}</span><p class="sub">${txt}</p></div></li>`;
+  const c = S.cfg, teste = S.leads.filter(l => l.demo).length + S.numeros.filter(n => n.demo).length;
   return html`<header class="cab"><div><h1>Configurações</h1><p class="sub">Ajuste o painel ao seu jeito de trabalhar.</p></div></header>
   <div class="cfg">
     <form class="bloco" data-f="cfg-eu"><h2>Você e a agência</h2><div class="grade">
@@ -497,15 +620,8 @@ telas.config = () => {
     <section class="bloco"><h2>Etapas do funil</h2><p class="sub">Os nomes das etapas e quantos dias cada lead pode ficar parado nelas antes de virar alerta. A ordem é fixa, porque as regras do painel dependem dela.</p>
       <div class="botoes"><button class="btn" data-a="funil-editar">Editar o funil</button></div></section>
 
-    <section class="bloco"><h2>Conexões</h2><ul class="conex">
-      ${lin('Dados do painel', 'bom', 'ligado', 'Tudo fica guardado na conta do Claude que abre este painel.')}
-      ${lin('IA do Claude', ia ? 'bom' : 'info', ia ? 'ligada' : 'desligada aqui', ia ? 'Lê a resposta do lead e sugere a resposta pronta do roteiro.' : 'O painel usa a leitura simples, por palavras-chave.')}
-      ${lin('Arquivos CSV e Excel', 'bom', 'pronto', 'Use a tela Importar para trazer leads do computador.')}
-      ${lin('Google Drive, Planilhas e Docs', 'info', 'a ligar depois', 'O painel usa a conta Google de quem abre ele no Claude. Quando a conta certa estiver conectada, a importação direto do Drive e a planilha mestre no Drive entram aqui.')}
-      ${lin('WhatsApp', 'bom', 'envio assistido', 'Você aperta enviar. A API oficial do WhatsApp fica para uma etapa futura, só com a sua aprovação.')}</ul></section>
-
-    <section class="bloco"><h2>Planilha mestre</h2><p class="sub">Uma cópia de segurança de tudo: leads, números, mensagens, conversas e calls, uma aba para cada coisa.</p>
-      <div class="botoes"><button class="btn" data-a="planilha">Baixar a planilha mestre (.xlsx)</button></div></section>
+    <section class="bloco"><h2>Dados e conexões</h2><p class="sub">Importar leads, ler planilhas e documentos do Google, conectar o Claude e baixar a planilha mestre ficam todos juntos numa tela só.</p>
+      <div class="botoes"><a class="btn" href="#importar">Abrir Dados e conexões</a></div></section>
 
     ${teste ? html`<section class="bloco"><h2>Dados de teste</h2><p class="sub">O painel veio com leads e números de mentira, para você conhecer as telas. Apague quando for começar de verdade.</p>
       <div class="botoes"><button class="btn per" data-a="apagar-teste">Apagar os dados de teste</button></div></section>` : ''}
@@ -550,7 +666,10 @@ acoes['apagar-teste'] = async () => {
   if (!docs.length || !await confirmar({ titulo: 'Apagar os dados de teste?', texto: `Saem ${plural(S.leads.filter(x => x.demo).length, 'lead', 'leads')}${S.execucoes.some(x => x.demo) ? ', ' : ' e '}${plural(S.numeros.filter(x => x.demo).length, 'número', 'números')}${S.execucoes.some(x => x.demo) ? ' e as execuções de exemplo das rotinas' : ''}, tudo de mentira. As mensagens prontas e as suas configurações ficam. Não dá para desfazer.`, ok: 'Apagar os dados de teste', perigo: true })) return;
   try {
     await emLotes(docs, p => gravar(p, null, 'delete'));
-    if (S.cfg.demo) await salvarCfg({ demo: false, eu: '', agencia: '', closers: [] });       // os nomes de exemplo saem junto
+    if (S.cfg.demo) {                                                                          // os nomes e o valor de exemplo saem junto
+      const k = S.cfg.comissao, exemplo = k.porCall === 50 && !k.porVenda && k.meta === 12;
+      await salvarCfg({ demo: false, eu: '', agencia: '', closers: [], ...(exemplo ? { comissao: { porCall: 0, porVenda: 0, meta: 0 } } : {}) });
+    }
     aviso('Dados de teste apagados. Agora preencha o seu nome e o da agência, logo acima.', { tempo: 9000 });
   } catch (e) { falhou(e); }
 };

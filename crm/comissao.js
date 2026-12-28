@@ -1,5 +1,5 @@
 /* Comissão: cada call em que o lead compareceu conta +1. Valor por call, bônus por venda, meta do mês e histórico. */
-import { C, S, ui, html, plural, lead, agora, dataHora, telas, acoes, mudancas, envios, abrir, fechar, aviso, gravar, salvarCfg, falhou, agendar, opcoes, avatar } from './base.js';
+import { C, S, ui, html, guia, ICO, plural, lead, agora, dataHora, telas, acoes, mudancas, envios, abrir, fechar, aviso, gravar, salvarCfg, falhou, agendar, opcoes, avatar } from './base.js';
 import { mudarEtapa, callAberta } from './ficha.js';
 import { barras, anel, linha, legenda, tabela, pct } from './graficos.js';
 
@@ -36,7 +36,11 @@ telas.comissao = () => {
 
     ${pendentes(k, ag)}
 
-    <div class="mosaico">
+    ${S.calls.length ? '' : guia({ icone: ICO.comissao, titulo: 'Como a comissão é contada', texto: 'Cada call em que o lead compareceu conta +1. O painel soma sozinho o mês, mostra o ritmo para bater a meta e a previsão.',
+      passos: [temValor ? html`O valor está definido: ${regra}.` : 'Defina quanto vale cada call com comparecimento e, se quiser, a meta do mês e o bônus por venda.', 'Quando o lead aceitar a conversa, abra a ficha dele e clique em "Agendar call", com o dia, a hora e o closer.', 'Depois da call, marque se o lead compareceu. Só conta na comissão depois de marcar.'],
+      botoes: html`<button class="btn ${temValor ? '' : 'pri'}" data-a="com-regras">${temValor ? 'Mudar as regras' : 'Definir valor por call'}</button><a class="btn ${temValor ? 'pri' : ''}" href="#funil">Abrir o funil</a>` })}
+
+    ${S.calls.length ? html`<div class="mosaico">
       <article class="card c8"><header><div><h2>Ritmo do mês</h2><p class="sub">Calls com comparecimento somadas dia a dia${k.meta ? ', comparadas com o ritmo para bater a meta' : ''}</p></div>
         ${legenda([['Calls com comparecimento', 'var(--rosa)'], ...(k.meta ? [['Ritmo da meta', 'var(--tinta2)', 'tr']] : [])])}</header>
         ${ritmo(k)}</article>
@@ -48,13 +52,13 @@ telas.comissao = () => {
         <tbody>${[...k.todas].sort((a, b) => a.em < b.em ? 1 : -1).map(c => { const l = lead(c.leadId), v = c.situacao === 'realizada' ? k.porCall + (c.resultado === 'fechou' ? k.porVenda : 0) : 0;
           return html`<tr data-a="ficha" data-id="${c.leadId}"><td>${dataHora(c.em)}</td><td><span class="quem-t">${l ? avatar(l, 'p') : ''}<span><b>${quem(l)}</b><small>${l?.empresa || ''}</small></span></span></td><td>${c.closer || '–'}</td>
             <td>${situacao(c, ag)}</td><td>${c.resultado ? c.resultado === 'fechou' ? `Fechou${c.valor ? ' · ' + C.reais(c.valor) : ''}` : c.resultado : '–'}</td><td class="n">${v ? C.reais(v) : '–'}</td></tr>`; })}</tbody></table></div>` : ''}
-    </section>`;
+    </section>` : ''}`;
 };
 
 function pendentes(k, ag) {
   if (!k.pendentes.length) return '';
   return html`<section class="card"><header><div><h2>Marque se o lead compareceu</h2><p class="sub">${plural(k.pendentes.length, 'call já passou e ainda não tem resultado', 'calls já passaram e ainda não têm resultado')}. Só conta na comissão depois de marcar.</p></div></header>
-    <ul class="fila">${k.pendentes.map(c => { const l = lead(c.leadId); return html`<li class="lin">${l ? avatar(l) : ''}<span class="quem"><b>${quem(l)}</b><small>${l?.empresa || ''}</small></span>
+    <ul class="fila">${k.pendentes.map(c => { const l = lead(c.leadId); return html`<li class="lin">${l ? avatar(l) : html`<span class="ava n" aria-hidden="true">?</span>`}<span class="quem"><b>${quem(l)}</b><small>${l?.empresa || ''}</small></span>
       <span class="oque">Call ${dataHora(c.em)}${c.closer ? ` com ${c.closer}` : ''}</span>
       <span class="dir botoes"><button class="btn min pri" data-a="com-marca" data-id="${c.id}" data-s="realizada">Compareceu</button><button class="btn min" data-a="com-marca" data-id="${c.id}" data-s="no-show">Não compareceu</button></span></li>`; })}</ul></section>`;
 }

@@ -1,5 +1,6 @@
-/* Versão de teste para a internet: monta a pasta dist, abre a página sem o Claude e confere o banco dentro do navegador,
-   a faixa de teste, o tema, o download da planilha e o botão de recomeçar. */
+/* Versão de teste para a internet: monta a pasta dist, abre a página sem o Claude e confere que ela começa vazia
+   (sem dados de mentira), que os dados de teste antigos saem uma vez só, o banco dentro do navegador, a faixa de teste,
+   o tema, o download da planilha e o botão de apagar tudo. */
 import { browser, ok, fim, erros } from './comum.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -21,19 +22,44 @@ await ctx.route(/wa\.me|web\.whatsapp\.com/, r => r.fulfill({ contentType: 'text
 const page = await ctx.newPage();
 page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erros.push(m.text()); });
 page.on('pageerror', e => erros.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
-const pronto = () => page.waitForSelector('#tela .ind, #tela .heroi', { timeout: 15000 });
+const pronto = () => page.waitForSelector('#tela .ind, #tela .heroi, #tela .comeco, #tela .cfg, #tela .conex-g', { timeout: 15000 });
 const leadsGuardados = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('crm-teste:leads/')).length);
 
-console.log('--- 1. abre sem o Claude, com os dados de teste');
+console.log('--- 1. abre sem o Claude e vazio, sem dados de mentira');
 await page.goto(url); await pronto();
 ok(await page.isVisible('#teste-web') && (await page.innerText('#teste-web')).includes('ficam só neste navegador'), 'a faixa de versão de teste aparece');
+ok(!(await page.innerText('#teste-web')).includes('fictícios'), 'a faixa não fala mais em dados fictícios');
 ok(!await page.evaluate(() => document.documentElement.dataset.tema), 'abre no tema claro, mesmo com o computador no escuro');
-const n0 = await leadsGuardados();
-ok(n0 >= 40, `os leads de teste ficam guardados neste navegador (${n0})`);
-ok(Number(await page.innerText('#n-hoje')) > 0, 'Tarefas de hoje tem ações: ' + await page.innerText('#n-hoje'));
-ok(await page.evaluate(async () => await window.claude.use('sample')) === null, 'sem IA nesta versão');
+ok(await leadsGuardados() === 0 && await page.evaluate(() => Object.keys(localStorage).filter(k => /^crm-teste:(numeros|calls|execucoes)\//.test(k)).length) === 0, 'começa sem leads, números, calls ou execuções');
+ok(await page.locator('#tela .comeco li').count() === 5, 'o Início mostra os 5 passos para começar');
+ok(await page.evaluate(async () => await window.claude.use('sample')) === null && await page.evaluate(async () => await window.claude.use('mcp')) === null, 'sem IA e sem Google direto nesta versão');
 ok(!(await page.innerText('#tela')).includes('Abra pelo Claude'), 'não pede para abrir pelo Claude');
+await page.goto(url + '#importar'); await page.waitForSelector('.conex-g');
+ok(/Dados do painel\s*neste navegador/.test(await page.innerText('.conex-g')), 'Dados e conexões diz que os dados ficam neste navegador');
 await page.screenshot({ path: path.join(raiz, 'test', 'fotos', 'web-inicio.png') });
+
+console.log('--- 1b. quem já usava a versão com dados de teste: eles saem uma vez só');
+await page.evaluate(() => {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('crm-teste')) localStorage.removeItem(k);
+  const g = (p, d) => localStorage.setItem('crm-teste:' + p, JSON.stringify(d));
+  g('leads/demo-1', { nome: 'Lead de teste', tel: '5500900000001', etapa: 'novo', demo: true });
+  g('numeros/demo-n1', { apelido: 'Chip de teste', tel: '5500900000100', situacao: 'ativo', demo: true });
+  g('calls/demo-c1', { lead: 'demo-1', demo: true });
+  g('leads/meu-1', { nome: 'Lead de verdade', tel: '5511912345678', etapa: 'novo' });
+  g('config/geral', { eu: 'Bia', agencia: 'Agência Exemplo', closers: ['Closer de teste'], comissao: { porCall: 50, porVenda: 0, meta: 12 }, demo: true });
+  localStorage.setItem('crm-teste-criado', '1');
+});
+await page.reload(); await pronto(); await page.waitForTimeout(300);
+const ls = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('crm-teste')).sort());
+ok(ls.includes('crm-teste:leads/meu-1') && !ls.some(k => /demo-/.test(k)), 'os de teste saem e o lead de verdade fica: ' + ls.join(' '));
+const cfg = await page.evaluate(() => JSON.parse(localStorage.getItem('crm-teste:config/geral')));
+ok(cfg.demo === false && cfg.eu === '' && cfg.agencia === '' && !cfg.closers.length && cfg.comissao.porCall === 0, 'o nome, a agência, o closer e o valor de exemplo saem');
+await page.evaluate(() => localStorage.setItem('crm-teste:leads/demo-2', JSON.stringify({ nome: 'Outro', tel: '5500900000002', etapa: 'novo', demo: true })));
+await page.reload(); await pronto();
+ok(await page.evaluate(() => !!localStorage.getItem('crm-teste:leads/demo-2')), 'a limpeza acontece uma vez só');
+await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('crm-teste:')) localStorage.removeItem(k); });
+await page.reload(); await pronto();
+const n0 = await leadsGuardados();
 
 console.log('--- 2. o que se grava fica guardado');
 await page.click('#barra [data-a=novo-lead]'); await page.waitForSelector('#nl-nome');
@@ -55,17 +81,18 @@ await page.click('#tema'); await page.waitForTimeout(60);
 ok(!await page.evaluate(() => document.documentElement.dataset.tema), 'e volta ao claro');
 
 console.log('--- 4. planilha mestre baixa pelo navegador');
-await page.goto(url + '#config'); await page.waitForSelector('.cfg');
-const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('[data-a=planilha]')]);
+await page.goto(url + '#importar'); await page.waitForSelector('#dc-copia');
+const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('#dc-copia [data-a=planilha]')]);
 const arq = dl.suggestedFilename(), tam = fs.statSync(await dl.path()).size;
 ok(/^crm-pre-vendas-\d{4}-\d\d-\d\d\.xlsx$/.test(arq) && tam > 5000, `a planilha baixa: ${arq}, ${tam} bytes`);
 
-console.log('--- 5. recomeçar o teste');
+console.log('--- 5. apagar tudo deste navegador');
+await page.goto(url + '#config'); await page.waitForSelector('.cfg');
 await page.click('[data-a=recomecar-teste]'); await page.waitForSelector('#conf[open]'); await page.waitForTimeout(350);
-ok((await page.innerText('#conf')).includes('Recomeçar o teste?'), 'pede confirmação antes de apagar');
+ok((await page.innerText('#conf')).includes('Apagar tudo deste navegador?'), 'pede confirmação antes de apagar');
 await Promise.all([page.waitForEvent('load'), page.click('#conf .caixa button:not([type=button])')]);
-await page.waitForSelector('.cfg');            // volta na mesma tela (Configurações), já com os dados de teste
-ok(await leadsGuardados() === n0, 'os dados voltam aos de teste do começo');
+await page.waitForSelector('.cfg');            // volta na mesma tela (Configurações), vazio
+ok(await leadsGuardados() === 0, 'o painel volta vazio');
 await page.fill('#busca-q', 'Lead da Web'); await page.waitForTimeout(250);
 ok((await page.innerText('#busca-r')).includes('Nenhum lead com'), 'o lead criado no teste saiu');
 await page.fill('#busca-q', '');

@@ -152,7 +152,7 @@ await page.goto(base + '#config'); await page.waitForSelector('.cfg'); await fot
 await page.fill('#cf-eu', 'Marina'); await page.click('form[data-f=cfg-eu] button.pri'); await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('Configurações salvas'));
 ok((await doc('config/geral')).eu === 'Marina', 'nome salvo');
 await page.click('#cf-wa2'); await page.waitForTimeout(300); ok((await doc('config/geral')).modoWa === 'web', 'modo WhatsApp Web salvo');
-await page.click('[data-a=planilha]'); await page.waitForFunction(() => window.__t.baixados.length === 1);
+await page.goto(base + '#importar'); await page.click('#dc-copia [data-a=planilha]'); await page.waitForFunction(() => window.__t.baixados.length === 1); // a planilha mestre fica em Dados e conexões
 const b = await page.evaluate(() => window.__t.baixados[0]); fs.writeFileSync('planilha-mestre.xlsx', Buffer.from(b.b64, 'base64')); ok(true, 'planilha baixada: ' + b.filename);
 await page.goto(base + '#foco'); await page.waitForSelector('.foco');
 ok((await page.locator('a[data-a=abriu]').first().getAttribute('href').catch(() => '')).startsWith('https://web.whatsapp.com/send?phone=55'), 'link passa a abrir o WhatsApp Web');

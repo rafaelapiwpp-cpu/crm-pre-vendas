@@ -34,7 +34,39 @@
     if (/reuni|marcar/i.test(ult)) return { intencao: 'marcar', confianca: 0.71, temperatura: 'quente', respostas: {}, rascunho: '' };
     return { intencao: null, confianca: 0, temperatura: 'morno', respostas: {}, rascunho: 'Obrigada pela mensagem! Posso te explicar melhor por aqui?' };
   } });
-  const cap = { db, sample: ia, downloads: { async save({ filename, data }) { const b = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new TextEncoder().encode(String(data)); baixados.push({ filename, b64: btoa(Array.from(b, c => String.fromCharCode(c)).join('')) }); } } };
+  /* O Google pelo conector do Claude (capacidade mcp), só quando o teste pede, com window.__MCP__ =
+     { planilhas: { id: { titulo, abas: [{ nome, linhas }] } }, arquivos: [{ id, title, mimeType, modifiedTime, b64 }], docs: { id: { title, texto } }, erro: 'código' } */
+  const M = window.__MCP__, chamadas = [];
+  const resp = payload => ({ content: [{ type: 'text', text: JSON.stringify(payload) }], payload });
+  const falhaT = code => Object.assign(new Error(code), { code });
+  const mcp = M && {
+    async callTool(server, tool, input) {
+      chamadas.push({ server, tool, input }); await new Promise(r => setTimeout(r, 40));
+      if (M.erro) throw falhaT(M.erro);
+      if (server === 'Google Sheets' && tool === 'get_spreadsheet') {
+        const p = M.planilhas?.[input.spreadsheetId]; if (!p) throw falhaT('tool_error');
+        return resp({ properties: { title: p.titulo }, sheets: p.abas.map(a => ({ properties: { title: a.nome } })) });
+      }
+      if (server === 'Google Sheets' && tool === 'get_values') {
+        const p = M.planilhas?.[input.spreadsheetId], nome = String(input.range).replace(/^'|'$/g, '').replace(/''/g, "'");
+        return resp({ range: input.range, values: (p?.abas.find(a => a.nome === nome) || p?.abas[0])?.linhas || [] });
+      }
+      if (server === 'Google Drive' && tool === 'search_files') {
+        const doc = /google-apps\.document/.test(input.query), termo = (/title contains '((?:[^'\\]|\\.)*)'/.exec(input.query)?.[1] || '').replace(/\\'/g, "'").toLowerCase();
+        return resp({ files: (M.arquivos || []).filter(f => /document/.test(f.mimeType) === doc && f.title.toLowerCase().includes(termo)) });
+      }
+      if (server === 'Google Drive' && tool === 'download_file_content') {
+        const f = (M.arquivos || []).find(x => x.id === input.fileId); if (!f?.b64) throw falhaT('tool_error');
+        return resp({ content: f.b64 });
+      }
+      if (server === 'Google Docs' && tool === 'read_doc') {
+        const d = M.docs?.[input.documentId]; if (!d) throw falhaT('tool_error');
+        return resp({ title: d.title, body: { content: d.texto.split('\n').map(l => ({ paragraph: { elements: [{ textRun: { content: l + '\n' } }] } })) } });
+      }
+      throw falhaT('not_granted');
+    },
+  };
+  const cap = { db, sample: ia, ...(mcp ? { mcp } : {}), downloads: { async save({ filename, data }) { const b = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new TextEncoder().encode(String(data)); baixados.push({ filename, b64: btoa(Array.from(b, c => String.fromCharCode(c)).join('')) }); } } };
   window.claude = { use: async nome => cap[nome] || null };
-  window.__t = { dados, pedidos, baixados };
+  window.__t = { dados, pedidos, baixados, chamadas };
 })();

@@ -1,5 +1,5 @@
 /* A ficha do lead: tudo sobre uma pessoa numa janela só. Também: mudar de etapa, calls, novo lead e "chegou resposta". */
-import { C, S, ui, amb, F, html, chip, opcoes, lead, nomeEtapa, agora, dataHora, ha, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarLead, falhou, agendar, $ } from './base.js';
+import { C, S, ui, amb, F, html, chip, avatar, opcoes, lead, nomeEtapa, agora, dataHora, ha, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarLead, falhou, agendar, $ } from './base.js';
 import { blocoEnvio, blocoIntencao, balao, itemDe, registrarResposta, sugestao, IA_FORA } from './envio.js';
 
 export const SUB = { confirmacao: 'Confirmação da call', lembrete_vespera: 'Lembrete da véspera', lembrete_2h: 'Lembrete de 2 horas antes' };
@@ -311,7 +311,7 @@ function achados(q) {
   const s = C.semAcento(q.trim()), dig = soDigitos(q);
   const ls = s ? S.leads.filter(l => C.semAcento(`${l.nome} ${l.empresa}`).includes(s) || (dig.length >= 4 && l.tel.includes(dig))) : S.leads.filter(l => l.ultOut && !l.pend && !C.FORA.has(l.etapa)).sort((a, b) => a.ultOut < b.ultOut ? 1 : -1);
   if (!ls.length) return html`<li class="sub">${s ? 'Não achei ninguém com esse nome ou telefone.' : 'Você ainda não enviou mensagens.'}</li>`;
-  return ls.slice(0, 8).map(l => html`<li><button class="lin" data-a="resp-escolhe" data-id="${l.id}"><span class="quem"><b>${quem(l)}</b><small>${l.empresa}</small></span><span class="oque">${C.telBonito(l.tel)}</span><span class="quando">${l.ultOut ? 'enviou ' + ha(l.ultOut) : ''}</span>${chip(l.numeroId)}</button></li>`);
+  return ls.slice(0, 8).map(l => html`<li><button class="lin" data-a="resp-escolhe" data-id="${l.id}">${avatar(l)}<span class="quem"><b>${quem(l)}</b><small>${l.empresa}</small></span><span class="oque">${C.telBonito(l.tel)}</span><span class="dir">${chip(l.numeroId)}<span class="quando">${l.ultOut ? 'você enviou ' + ha(l.ultOut) : ''}</span></span></button></li>`);
 }
 const janResposta = () => {
   const l = lead(ui.respId);

@@ -8,15 +8,17 @@ const primeiro = s => String(s || '').trim().split(/\s+/)[0] || '';
 /* Primeiro uso: os passos para o painel começar a funcionar. */
 export function comeco() {
   const passos = [
-    [!!(S.cfg.eu && S.cfg.agencia && !S.cfg.demo), 'Seu nome e o nome da agência', 'Eles entram nas mensagens.', '#config', 'Abrir Configurações'],
-    [S.modelos.length > 0, 'As mensagens', 'Use as de exemplo e ajuste ao seu jeito, ou escreva as suas.', '#mensagens', 'Abrir Mensagens'],
-    [S.numeros.length > 0, 'Os números de WhatsApp que você usa', 'Com o limite de mensagens por dia de cada um.', '#numeros', 'Cadastrar números'],
-    [false, 'A sua lista de leads', 'Por planilha, com prévia antes de gravar.', '#importar', 'Importar leads']];
+    [!!(S.cfg.eu && S.cfg.agencia && !S.cfg.demo), 'Seu nome e o nome da agência', 'Eles entram nas mensagens.', html`<a class="btn min" href="#config">Abrir Configurações</a>`],
+    [S.modelos.length > 0, 'As mensagens prontas', 'Use as de exemplo e ajuste ao seu jeito, ou traga o seu roteiro do Google Docs.', html`<a class="btn min" href="#mensagens">Abrir Mensagens</a>`],
+    [S.numeros.length > 0, 'Os números de WhatsApp', 'Cada chip com o limite por dia e o perfil do Chrome onde está conectado.', html`<a class="btn min" href="#numeros">Cadastrar números</a>`],
+    [S.leads.length > 0, 'A lista de leads', 'De uma planilha do Google, Excel, CSV, Pipedrive ou copiar e colar. Você confere antes de gravar.', html`<a class="btn min" href="#importar">Trazer os leads</a>`],
+    [!!S.cfg.rotinas.link || S.execucoes.some(e => !e.demo), 'O seu Claude', 'A IA do painel é o Claude da sua conta, sem custo a mais. Ligue as rotinas e o Claude no Chrome de cada perfil.', html`<button class="btn min" data-a="ir-sec" data-t="importar" data-s="dc-claude">Conectar o Claude</button>`]];
   const prox = passos.findIndex(p => !p[0]);
   return html`<section class="vazio largo"><h1>Vamos começar</h1>
     <p>Este é o seu painel de pré-vendas. Faça estes passos e os indicadores e a lista do dia aparecem aqui sozinhos.</p>
-    <ol class="comeco">${passos.map(([feito, t, d, href, b], i) => html`<li class="${feito ? 'feito' : ''}"><span class="n" aria-hidden="true">${feito ? '✓' : i + 1}</span><div><b>${t}</b><span class="sub">${d}</span></div>
-      ${feito ? html`<small>Feito</small>` : html`<a class="btn min ${i === prox ? 'pri' : ''}" href="${href}">${b}</a>`}</li>`)}</ol>
+    <ol class="comeco">${passos.map(([feito, t, d, b], i) => html`<li class="${feito ? 'feito' : ''} ${i === prox ? 'prox' : ''}"><span class="n" aria-hidden="true">${feito ? '✓' : i + 1}</span><div><b>${t}</b><span class="sub">${d}</span></div>
+      ${feito ? html`<small>Feito</small>` : b}</li>`)}</ol>
+    <p class="chamada-c">${sinal('info')}<span>Os leads já estão numa planilha do Google, no Pipedrive ou num arquivo? Tudo entra por <b>Dados e conexões</b>, com prévia antes de gravar.</span><a class="btn pri" href="#importar">Trazer os leads agora</a></p>
     ${amb.temCfg ? '' : html`<p class="sub">Já usava este painel e ele apareceu vazio? A sua conta deve estar só com permissão de ver. Peça acesso de edição a quem compartilhou.</p>`}</section>`;
 }
 

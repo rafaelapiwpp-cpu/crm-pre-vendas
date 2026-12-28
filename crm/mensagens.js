@@ -1,5 +1,5 @@
 /* Tela Mensagens: os textos prontos (com variações A e B), as cadências de follow-up e o roteiro (tipos de resposta e perguntas). */
-import { C, S, ui, amb, html, opcoes, plural, lead, agora, telas, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarCfg, falhou, agendar, emLotes, tempTag, sinal, nomeEtapa, $ } from './base.js';
+import { C, S, ui, amb, html, guia, ICO, opcoes, plural, lead, agora, telas, acoes, entradas, mudancas, envios, abrir, fechar, confirmar, aviso, gravar, salvarCfg, falhou, agendar, emLotes, tempTag, sinal, nomeEtapa, $ } from './base.js';
 import { IA_FORA } from './envio.js';
 import { padroes } from './padroes.js';
 
@@ -38,8 +38,9 @@ const exemplos = () => html`<section class="bloco"><h2>Começar com os exemplos<
 
 /* ================= Modelos ================= */
 function abaModelos() {
-  if (!S.modelos.length) return html`<section class="vazio"><h2>Nenhuma mensagem pronta ainda</h2><p>Comece com as mensagens de exemplo e ajuste ao seu jeito, ou escreva a sua primeira.</p>
-    <div class="botoes"><button class="btn pri" data-a="msg-exemplo">Usar as mensagens de exemplo</button><button class="btn" data-a="mod-abrir" data-id="">Nova mensagem</button></div></section>`;
+  if (!S.modelos.length) return guia({ icone: ICO.mensagem, titulo: 'Nenhuma mensagem pronta ainda', texto: 'As mensagens prontas são o roteiro do painel: o 1º contato, os follow-ups e os avisos da call. O painel preenche o nome do lead e da empresa sozinho.',
+    passos: ['Comece com as mensagens de exemplo: abertura, 3 follow-ups, convite, confirmação e lembretes da call.', 'Ajuste cada uma ao jeito da agência. Você pode ter até 4 variações de cada mensagem, e o painel mostra qual responde mais.', 'O seu roteiro está num Google Docs? Em Dados e conexões, o painel lê o documento e o seu Claude ajuda a montar as mensagens.'],
+    botoes: html`<button class="btn pri" data-a="msg-exemplo">Usar as mensagens de exemplo</button><button class="btn" data-a="mod-abrir" data-id="">Nova mensagem</button><button class="btn" data-a="ir-sec" data-t="importar" data-s="dc-roteiro">Trazer o roteiro do Google Docs</button>` });
   const est = C.porModelo(S, null, agora()), pos = t => C.TIPOS.findIndex(([k]) => k === C.tipoBase(t));
   const ms = [...S.modelos].sort((a, b) => pos(a.tipo) - pos(b.tipo) || (a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0) || (a.ordem ?? 99) - (b.ordem ?? 99));
   return html`<div class="lado"><p class="sub intro">Com duas variações ou mais, cada lead recebe uma delas, sempre a mesma. As barras mostram quantos responderam em até 2 dias.</p><button class="btn pri" data-a="mod-abrir" data-id="">Nova mensagem</button></div>

@@ -148,6 +148,7 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .perfis .lin { width: 100%; border: 1px solid var(--linha); border-radius: 14px; }
 .perfis .lin.on { border-color: var(--rosa); background: var(--rosa-suave); }
 .perfis .dir { color: var(--rosa-tx); font-weight: 600; font-size: .8125rem; }
+.perfis .lin .quem b { font-size: .9375rem; }
 .num-c .aqui { display: inline-flex; padding: 2px 9px; border-radius: 99px; background: var(--rosa-suave); color: var(--rosa-tx); font-size: .75rem; font-weight: 600; }
 #faixa { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 32px; display: grid; gap: 8px; }
 #faixa:not(:empty) { padding-top: 16px; }
@@ -168,15 +169,32 @@ main > * { min-width: 0; }
 .mosaico { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: 1 / -1; }
 .vazio { max-width: 60ch; padding: 32px 0; gap: 14px; }
+/* Telas sem dados: o que é a tela, os passos e o botão para começar. */
+.guia { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 18px; padding: 24px; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; box-shadow: var(--sombra); }
+.guia-ic { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--rosa-suave); color: var(--rosa-tx); }
+.guia-ic svg, .fonte-ic svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.guia-c { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.guia-c h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+.guia-c > p { color: var(--tinta2); max-width: 75ch; }
+.guia-p { max-width: 75ch; }
+.guia-p { list-style: none; counter-reset: g; display: grid; gap: 10px; padding: 0; margin: 0; }
+.guia-p li { counter-increment: g; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.guia-p li::before { content: counter(g); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--papel); color: var(--tinta); font-size: .8125rem; font-weight: 700; }
+.guia + .card, .guia + .card.regras, .guia + section { margin-top: 4px; }
 .vazio ol { list-style: decimal; padding-left: 22px; display: grid; gap: 4px; }
 .vazio.largo { max-width: 700px; }
-.vazio .comeco { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; max-width: 660px; }
+.vazio .comeco { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; max-width: 780px; }
 .comeco li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 18px; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); }
 .comeco li > div { display: grid; gap: 2px; }
 .comeco .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--papel); color: var(--tinta); }
 .comeco li.feito .n { background: var(--rosa); color: var(--sobre-rosa); }
 .comeco li.feito b { color: var(--tinta2); }
 .comeco small { color: var(--tinta2); font-weight: 600; }
+.comeco li.prox { border-color: var(--rosa-suave2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosa) 10%, transparent), var(--sombra); }
+.comeco li.prox .btn { background: var(--rosa); border-color: var(--rosa); color: var(--sobre-rosa); }
+.comeco li.prox .btn:hover { background: var(--rosa-forte); border-color: var(--rosa-forte); }
+.chamada-c { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; max-width: 780px; margin-top: 6px; padding: 14px 16px; border-radius: 14px; background: var(--rosa-suave); font-size: .875rem; }
+.chamada-c b { color: var(--rosa-tx); }
 
 /* ---------- botões e campos ---------- */
 .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--borda); border-radius: 10px; background: var(--sup); color: var(--tinta); font: 600 .875rem/1.2 var(--fonte); letter-spacing: -.006em; text-decoration: none; text-align: center; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }
@@ -217,6 +235,7 @@ details[open] > summary { margin-bottom: 8px; }
 /* ---------- chips, etapas, temperatura e sinais ---------- */
 .chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 9px 2px 7px; border-radius: 99px; background: var(--papel); color: var(--tinta); font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .chip i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chip.g { padding: 4px 12px 4px 10px; font-size: .875rem; }
 .chip.g i { width: 10px; height: 10px; }
 .chip.sem { color: var(--tinta2); font-weight: 500; }
@@ -314,7 +333,7 @@ details[open] > summary { margin-bottom: 8px; }
 
 /* ---------- Tarefas de hoje: lista e painel de envio ---------- */
 .heroi { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.heroi button { appearance: none; display: grid; gap: 2px; justify-items: start; padding: 14px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.heroi button { appearance: none; display: grid; gap: 2px; justify-items: start; padding: 12px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .heroi button:hover { border-color: var(--borda); }
 .heroi button.on { border-color: var(--rosa); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rosa) 14%, transparent); }
 .heroi b { font-size: 1.625rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
@@ -331,14 +350,19 @@ details[open] > summary { margin-bottom: 8px; }
 .lin { appearance: none; width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 64px; padding: 12px 16px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 button.lin:hover { background: var(--sup2); }
 .lin.sel { background: var(--rosa-suave); }
-.lin .ava { grid-row: 1 / 3; }
+.lin > .ava { grid-column: 1; grid-row: 1 / 3; }
+.lin > .quem { grid-column: 2; grid-row: 1; }
 li.lin { cursor: default; }
 .lin .quem { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .lin .quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lin .quem small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lin .oque { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta2); font-size: .8125rem; }
 .lin .oque q { color: var(--tinta); }
-.lin .dir { grid-column: 3; grid-row: 1 / 3; display: grid; justify-items: end; gap: 4px; }
+.lin .dir { grid-column: 3; grid-row: 1 / 3; display: grid; justify-items: end; gap: 4px; min-width: 0; max-width: 46vw; }
+.lin .dir .chip { max-width: 100%; }
+.ava.cor { background: color-mix(in srgb, var(--c) 16%, var(--sup)); }
+.ava.cor i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.ava.ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .quem { display: grid; }
 .quem b { overflow-wrap: anywhere; }
 .oque { color: var(--tinta2); font-size: .875rem; overflow-wrap: anywhere; }
@@ -349,7 +373,7 @@ li.lin { cursor: default; }
 .avisos { display: grid; gap: 8px; }
 .avisos li { padding: 10px 14px; background: var(--sup); border: 1px solid var(--linha); border-radius: 12px; font-size: .875rem; }
 .meds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
-.med { display: grid; gap: 8px; padding: 14px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); font-size: .8125rem; }
+.med { display: grid; gap: 6px; padding: 12px 14px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); font-size: .8125rem; }
 .barra { height: 8px; overflow: hidden; background: var(--papel); border-radius: 99px; }
 .barra i { display: block; height: 100%; min-width: 2px; background: var(--c); border-radius: 99px; }
 .prog { height: 4px; overflow: hidden; background: var(--papel); border-radius: 99px; }
@@ -385,6 +409,8 @@ li.lin { cursor: default; }
 .rot-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .precisa { color: var(--perigo-tinta); font-weight: 600; }
 .ae { display: grid; gap: 10px; }
+/* Os botões de envio ficam sempre à vista no pé do painel (ou da janela), mesmo com a conversa comprida. */
+.painel .ae, .cx-conv .ae { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 12px 16px 16px; background: var(--sup2); border-top: 1px solid var(--linha); border-radius: 0 0 16px 16px; }
 .trava { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; background: var(--alerta-suave); border-radius: 12px; color: var(--alerta-tx); font-size: .875rem; font-weight: 500; }
 .ia { display: grid; gap: 8px; padding: 12px 14px; background: var(--rosa-suave); border-radius: 12px; font-size: .875rem; }
 .ia label { display: block; font-size: .875rem; font-weight: 500; }
@@ -473,8 +499,10 @@ li.lin { cursor: default; }
 
 /* ---------- Importar e Configurações ---------- */
 .passo { padding: 20px; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); }
-.fontes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px; }
-.fontes > div { display: grid; gap: 10px; align-content: start; }
+.fontes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+.grade-c { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; }
+.fontes > div, .grade-c > div { display: grid; gap: 10px; align-content: start; }
+.fontes label.sub { font-weight: 400; }
 .conta { display: flex; flex-wrap: wrap; gap: 10px; }
 .conta li { display: flex; align-items: baseline; gap: 8px; padding: 10px 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; }
 .conta b { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
@@ -489,6 +517,17 @@ li.lin { cursor: default; }
 .dias { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .radios { display: grid; gap: 4px; }
 .conex { display: grid; gap: 14px; }
+/* Dados e conexões */
+.conex-g { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px 24px; }
+.fontes .fonte-ic, .grade-c .fonte-ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--rosa-suave); color: var(--rosa-tx); }
+.fontes .fonte-ic svg, .grade-c .fonte-ic svg { width: 24px; height: 24px; }
+.passos-c { list-style: decimal; padding-left: 20px; display: grid; gap: 6px; color: var(--tinta2); font-size: .875rem; }
+.botoes.coluna-b { flex-direction: column; align-items: stretch; }
+.botoes.coluna-b .btn { justify-content: flex-start; text-align: left; }
+.g-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.g-form label { flex: 1 1 220px; }
+.g-lista .lin { border-bottom: 1px solid var(--linha); }
+.g-lista li:last-child .lin { border-bottom: 0; }
 .conex li { display: flex; gap: 12px; align-items: flex-start; }
 
 /* ---------- Mensagens ---------- */
@@ -735,10 +774,20 @@ textarea.instr { width: 100%; font: .8125rem/1.55 ui-monospace, "SF Mono", Menlo
   .ind b { font-size: 1.5rem; }
   .mosaico { gap: 12px; }
   .card { padding: 16px; }
-  .heroi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .heroi button:first-child { grid-column: 1 / -1; }
+  /* No celular, os filtros e os números de hoje viram uma faixa que corre para o lado, e a lista aparece logo. */
+  .heroi, .meds { display: flex; gap: 8px; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .heroi::-webkit-scrollbar, .meds::-webkit-scrollbar { display: none; }
+  .heroi button { flex: 0 0 auto; min-width: 108px; padding: 10px 14px; scroll-snap-align: start; }
+  .heroi b { font-size: 1.375rem; }
+  .meds .med { flex: 0 0 min(250px, 76%); scroll-snap-align: start; }
+  .lista-t .lin .quem small { display: none; }
+  .fontes, .grade-c { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .guia { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 12px; }
+  .guia-ic { width: 44px; height: 44px; border-radius: 13px; }
   .comeco li { grid-template-columns: 32px minmax(0, 1fr); }
   .comeco li > :last-child { grid-column: 2; justify-self: start; }
+  .chamada-c { grid-template-columns: auto minmax(0, 1fr); }
+  .chamada-c .btn { grid-column: 2; justify-self: start; }
   .barra-dir .btn .lat-t { display: none; }
   .perfil-b { display: none; }
   .so-pc { display: none !important; }
@@ -813,7 +862,7 @@ textarea.instr { width: 100%; font: .8125rem/1.55 ui-monospace, "SF Mono", Menlo
       <a href="#rotinas" title="Rotinas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="lat-t">Rotinas</span><span class="ct" id="n-rot"></span></a>
       <p class="lat-grupo">Análise e dados</p>
       <a href="#relatorios" title="Relatórios"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="15.5" y="13" width="3" height="4.5" rx="1"/></svg><span class="lat-t">Relatórios</span></a>
-      <a href="#importar" title="Importar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14"/></svg><span class="lat-t">Importar</span></a>
+      <a href="#importar" title="Dados e conexões"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg><span class="lat-t">Dados e conexões</span></a>
     </nav>
     <div class="lat-pe">
       <a href="#config" title="Configurações"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lat-t">Configurações</span></a>

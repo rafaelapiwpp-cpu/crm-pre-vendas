@@ -1,7 +1,7 @@
 /* Tela Rotinas: o que as rotinas agendadas fizeram, o que espera a aprovação dela e como ligar cada rotina no Claude.
    As rotinas só gravam o registro da execução (execucoes/<id>). As mudanças que elas propõem entram nos leads por aqui,
    quando ela aprova. Em simulação, nada muda: a tela só mostra o que teria sido feito. */
-import { C, S, ui, amb, html, plural, lead, agora, dataHora, telas, acoes, mudancas, envios, abrir, confirmar, aviso, gravar, salvarLead, salvarCfg, falhou, agendar, sinal, chip, $ } from './base.js';
+import { C, S, ui, amb, html, guia, ICO, plural, lead, agora, dataHora, telas, acoes, mudancas, envios, abrir, confirmar, aviso, gravar, salvarLead, salvarCfg, falhou, agendar, sinal, chip, $ } from './base.js';
 
 const TIPO = { leitura: 'Leitura da resposta', resumo: 'Resumo para o closer', encerrar: 'Terminou os follow-ups', pausar: 'Pausar número', variacao: 'Nova variação', aviso: 'Aviso', relatorio: 'Relatório' };
 const ESTADO = { simulado: 'teria preparado', proposto: 'esperando você', aprovado: 'aprovado', recusado: 'recusado', vencido: 'não valia mais', visto: 'visto' };
@@ -19,6 +19,9 @@ telas.rotinas = () => {
       ? 'Modo Aprovação: o que as rotinas prepararem espera o seu OK aqui antes de mudar qualquer lead.'
       : 'Modo Simulação: as rotinas só mostram o que fariam. Nada muda nos leads. Mude para Aprovação quando os resultados estiverem bons.'}</p>
     ${demo ? html`<p class="nota">As execuções abaixo são de exemplo, para você conhecer a tela. As de verdade aparecem quando as rotinas forem ligadas no Claude (veja "Como ligar", no fim da tela).</p>` : ''}
+    ${S.execucoes.length ? '' : guia({ icone: ICO.rotina, titulo: 'Ligue as rotinas no seu Claude', texto: 'As rotinas são tarefas agendadas no Claude da sua conta. Nos horários marcados, ele confere a fila do dia, lê as respostas com a IA e monta os resumos e o relatório da semana. Elas não mandam mensagem para lead.',
+      passos: ['Cole o link deste painel em "Como ligar as rotinas", no fim desta tela.', 'Em cada rotina, clique em "Ver as instruções", copie e crie uma tarefa agendada no seu Claude, no horário indicado.', 'Elas começam em Simulação. Quando os resultados estiverem bons, mude para Aprovação no alto da tela.'],
+      botoes: html`<button class="btn pri" data-a="ir-sec" data-t="rotinas" data-s="como-ligar">Como ligar as rotinas</button>` })}
     ${props.length ? html`<section><div class="lado"><h2>Esperando a sua aprovação <small>${props.length}</small></h2>${props.filter(p => !SO_VER.has(p.tipo)).length > 1 ? html`<button class="btn" data-a="rot-todas">Aprovar todas</button>` : ''}</div>
       <ul class="props">${props.map(it => item(it, true))}</ul></section>` : ''}
     ${agendaDia()}
@@ -34,10 +37,10 @@ function agendaDia() {
   if (!passos.length) return html`<section class="card"><header><div><h2>Hoje</h2><p class="sub">${util ? 'Todas as rotinas estão pausadas.' : 'Hoje não tem rotina: elas rodam nos dias úteis.'}</p></div></header></section>`;
   const minutos = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
   const rodou = x => S.execucoes.some(e => e.rotina === x.r.id && C.spDia(e.ini) === hoje && minutos(C.spHora(e.ini)) >= minutos(x.h) - 5 && minutos(C.spHora(e.ini)) < minutos(x.h) + 180);
-  const prox = passos.find(x => x.h > h0);
-  return html`<section class="card"><header><div><h2>O dia das rotinas</h2><p class="sub">${prox ? `A próxima é ${prox.r.nome}, às ${prox.h}.` : 'As rotinas de hoje já passaram.'}</p></div></header>
-    <ol class="agenda-r">${passos.map(x => { const st = x.h <= h0 ? (rodou(x) ? 'foi' : 'faltou') : x === prox ? 'prox' : 'depois';
-      return html`<li class="${st}"><i aria-hidden="true">${st === 'foi' ? '✓' : st === 'faltou' ? '!' : ''}</i><b>${x.h}</b><span>${x.r.nome}</span><small>${{ foi: 'rodou', faltou: 'não rodou', prox: 'próxima', depois: 'mais tarde' }[st]}</small></li>`; })}</ol></section>`;
+  const prox = passos.find(x => x.h > h0), ligada = id => S.execucoes.some(e => e.rotina === id);
+  return html`<section class="card"><header><div><h2>O dia das rotinas</h2><p class="sub">${prox ? `A próxima é ${prox.r.nome}, às ${prox.h}${S.execucoes.length ? '' : ', depois que você ligar as rotinas no seu Claude'}.` : 'As rotinas de hoje já passaram.'}</p></div></header>
+    <ol class="agenda-r">${passos.map(x => { const st = x.h <= h0 ? (rodou(x) ? 'foi' : ligada(x.r.id) ? 'faltou' : 'nunca') : x === prox ? 'prox' : 'depois';
+      return html`<li class="${st}"><i aria-hidden="true">${st === 'foi' ? '✓' : st === 'faltou' ? '!' : ''}</i><b>${x.h}</b><span>${x.r.nome}</span><small>${(st === 'prox' || st === 'depois') && !ligada(x.r.id) ? (st === 'prox' ? 'próxima, se ligada' : 'não ligada') : { foi: 'rodou', faltou: 'não rodou', nunca: 'ainda não ligada', prox: 'próxima', depois: 'mais tarde' }[st]}</small></li>`; })}</ol></section>`;
 }
 function cartao(r) {
   const s = C.situacaoRotina(r, S, agora()), u = s.ult;
