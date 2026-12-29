@@ -3,7 +3,7 @@
 import { C, S, ui, F, html, chip, perfil, lead, agora, acoes, entradas, abrir, confirmar, aviso, gravar, salvarLead, falhou, plural, $ } from './base.js';
 import { sugestao, trava, registrarResposta } from './envio.js';
 
-ui.cc = { aba: 'ler', txt: '', rel: null, mostrar: '' };
+ui.cc = { aba: 'ler', txt: '', rel: null, mostrar: '', ultimo: '' };
 const ABAS = [['ler', 'Ler as respostas'], ['enviar', 'Enviar as mensagens'], ['colar', 'Colar o relatório']];
 const TIPO = { resposta: 'Responder', call: 'Aviso de call', followup: 'Follow-up', novo: 'Novo contato' };
 const numDaqui = () => perfil() || (S.numeros.length === 1 ? S.numeros[0] : null);
@@ -62,7 +62,8 @@ function abaEnviar(num) {
   return html`<section class="cc-p">
     <p class="nota ${real ? 'av' : ''}">${real ? html`<b>Envio de verdade ligado.</b> O Claude aperta enviar, espera de ${S.cfg.intervalo[0]} a ${S.cfg.intervalo[1]} segundos entre um envio e outro e para às ${S.cfg.horario.fim}.`
       : html`<b>Simulação.</b> O Claude abre cada conversa com a mensagem pronta e não aperta enviar. O envio de verdade se liga em <a href="#config" data-a="fechar">Configurações</a>.`}</p>
-    ${lt ? html`<p class="nota">Há um pedido em aberto desde ${C.spHora(lt.criado)}, com ${plural(lt.itens.filter(i => !i.feito && !i.nao).length, 'mensagem reservada', 'mensagens reservadas')} para o Claude. Quando ele devolver o relatório, cole na aba "Colar o relatório". <button class="link" data-a="cc-liberar" data-id="${lt.id}">Liberar o pedido</button></p>` : ''}
+    ${lt ? html`<p class="nota">Há um pedido em aberto desde ${C.spHora(lt.criado)}, com ${plural(lt.itens.filter(i => !i.feito && !i.nao).length, 'mensagem reservada', 'mensagens reservadas')} para o Claude. Quando ele devolver o relatório, cole na aba "Colar o relatório". <button class="link" data-a="cc-liberar" data-id="${lt.id}">Liberar o pedido</button></p>
+      <details class="cc-ver"><summary>Ver o pedido em aberto</summary><pre>${C.pedidoEnviar(S, num, lt, agora())}</pre></details>` : ''}
     ${vai.length ? html`<h3>${plural(vai.length, 'mensagem pronta', 'mensagens prontas')} do ${chip(num.id)}</h3>
       <ul class="cc-lista">${vai.map(({ item, sug }) => html`<li><span class="quem"><b>${quem(item.lead)}</b><small>${C.telBonito(item.lead.tel)}</small></span><span class="oque">${TIPO[item.tipo] || 'Mensagem'}${sug.nomeMod ? ` · ${sug.nomeMod}${sug.nVar > 1 ? ` (${C.LETRA(sug.v)})` : ''}` : ''}</span></li>`)}</ul>
       <div class="botoes"><button class="btn pri" data-a="cc-copiar" data-t="enviar">${real ? `Aprovar e copiar o pedido (${vai.length})` : `Copiar o pedido de simulação (${vai.length})`}</button></div>`
@@ -74,7 +75,7 @@ const EST_R = { ok: ['Entra', 'ok'], ja: ['Já estava', 'n'], fora: ['Fora do CR
 const EST_E = { ok: ['Registrar envio', 'ok'], ja: ['Já registrado', 'n'], nao: ['Não enviada', 'a'], sim: ['Simulação', 'n'], erro: ['Com erro', 'x'] };
 const contaR = r => ({ r: r.respostas.filter(x => x.est === 'ok').length, e: r.envios.filter(x => x.est === 'ok').length, n: r.envios.filter(x => x.est === 'nao').length, s: r.envios.filter(x => x.est === 'sim').length });
 function abaColar() {
-  return html`<section class="cc-p"><label for="cc-txt">Relatório do Claude<textarea id="cc-txt" rows="8" data-i="cc-txt" data-manter placeholder="Código: ...&#10;Enviada: 28/12 14:35&#10;---&#10;Telefone: +55 00 90000-0000&#10;Recebida: 28/12 14:32&#10;Mensagem: ...&#10;---">${ui.cc.txt}</textarea></label>
+  return html`<section class="cc-p">${ui.cc.ultimo ? html`<details class="cc-ver"><summary>Ver o pedido copiado</summary><pre>${ui.cc.ultimo}</pre></details>` : ''}<label for="cc-txt">Relatório do Claude<textarea id="cc-txt" rows="8" data-i="cc-txt" data-manter placeholder="Código: ...&#10;Enviada: 28/12 14:35&#10;---&#10;Telefone: +55 00 90000-0000&#10;Recebida: 28/12 14:32&#10;Mensagem: ...&#10;---">${ui.cc.txt}</textarea></label>
     <div class="botoes"><button class="btn" data-a="cc-conferir">Conferir</button></div>
     <div id="cc-conf">${ui.cc.rel ? conferencia(ui.cc.rel) : ''}</div></section>`;
 }
@@ -110,6 +111,7 @@ acoes['cc-copiar'] = async el => {
     if (!lote) { el.disabled = false; return aviso('Nenhuma mensagem pronta agora.'); }
     txt = C.pedidoEnviar(S, num, lote, agora());
   }
+  ui.cc.ultimo = txt;
   let copiou = true;
   try { await navigator.clipboard.writeText(txt); } catch { copiou = false; }
   ui.cc.mostrar = copiou ? '' : txt;
@@ -153,7 +155,7 @@ acoes['cc-gravar'] = async el => {
     if (!l) continue;
     if (await registrarResposta(x.leadId, x.txt, { em: x.em && (!ult || x.em > Date.parse(ult)) ? Math.min(x.em, ag) : ag, por: 'claude-chrome', quieto: true })) { resp++; tamanho[x.leadId] = l.hist.length + 1; }
   }
-  ui.cc = { ...ui.cc, txt: '', rel: null };
+  ui.cc = { ...ui.cc, txt: '', rel: null, ultimo: '' };
   abrir(janCC);
   aviso(`Registrado: ${[resp && plural(resp, 'resposta', 'respostas'), feitos && plural(feitos, 'envio', 'envios'), n.n && plural(n.n, 'não enviada', 'não enviadas')].filter(Boolean).join(', ') || 'nada'}.${resp ? ' A IA está lendo as respostas em Conversas.' : ''}`, { tempo: 8000 });
 };

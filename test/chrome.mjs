@@ -56,6 +56,8 @@ await foto(page, 'cc-enviar', false);
 await page.click('[data-a=cc-copiar][data-t=enviar]'); await page.waitForSelector('#cc-txt');
 const ped = await area();
 ok(ped.startsWith('SIMULAÇÃO') && ped.includes('NÃO aperte enviar') && ped.includes('Código: ') && ped.includes('Link: https://web.whatsapp.com/send?phone=') && ped.includes('Chip Azul'), 'o pedido copiado é de simulação, com código e link de cada mensagem');
+await page.click('.cc details.cc-ver summary');
+ok((await page.locator('.cc details.cc-ver pre').innerText()).trim() === ped.trim(), 'o pedido copiado também fica legível na aba do relatório (o Claude lê ali, sem a área de transferência)');
 let lotes = await docs('lotes/');
 ok(lotes.length === 1 && lotes[0].modo === 'simulacao' && lotes[0].itens.length === nPront, 'o pedido ficou guardado com ' + lotes[0]?.itens.length + ' mensagens');
 ok(await page.locator('.painel .trava').filter({ hasText: 'com o Claude' }).count() === 0, 'simulação não reserva as mensagens');
@@ -75,6 +77,10 @@ await page.click('[data-a=cc-copiar][data-t=enviar]'); await confirma(); await p
 lotes = (await docs('lotes/')).filter(l => l.modo === 'envio');
 const lt = lotes[0], ped2 = await area();
 ok(lotes.length === 1 && ped2.startsWith('Envie pelo WhatsApp Web') && ped2.includes('Espere entre 45 e 120 segundos') && ped2.includes('Pare às 18:00'), 'pedido de envio com pausa e horário');
+await page.click('[data-a=cc-aba][data-v=enviar]'); await page.waitForSelector('.cc details.cc-ver');
+await page.click('.cc details.cc-ver summary');
+const emAberto = await page.locator('.cc details.cc-ver pre').innerText();
+ok(emAberto.startsWith('Envie pelo WhatsApp Web') && lt.itens.every(i => emAberto.includes('Código: ' + i.cod)), 'o pedido em aberto pode ser lido de novo na aba de envio, com os mesmos códigos');
 await page.click('#dlg [data-a=fechar]');
 ok((await page.locator('.painel .trava').innerText()).includes('está com o Claude no Chrome'), 'as mensagens do pedido ficam reservadas para o Claude');
 
