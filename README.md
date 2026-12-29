@@ -38,13 +38,14 @@ sistema). O passo a passo com as telas está no documento "Passo a passo: coloca
 1. **Supabase**: crie o projeto `crm-pre-vendas` na região **South America (São Paulo)**, no plano Free. Em **SQL Editor**,
    rode o arquivo `supabase/banco.sql` inteiro. Copie o endereço do projeto (`https://….supabase.co`) e a chave secreta
    (`sb_secret_…`, em **Settings > API Keys**).
-2. **Netlify**: em **Import from Git > GitHub**, dê acesso só ao repositório `crm-pre-vendas` e clique em **Import**. Em
-   **Change**, troque **Branch to publish** para **`producao`** (o resto vem do `netlify.toml`). Crie quatro chaves:
-   `CRM_USUARIO`, `CRM_SENHA`, `SUPABASE_URL` e `SUPABASE_CHAVE`, as duas do meio e a última marcadas como
-   **Contains secret values**. Elas ficam só na Netlify e nunca vão para o código nem para a página.
-3. Em **Manage > Who can see it**, deixe a produção aberta e as prévias fechadas (**Private**, aplicado a **Previews only**):
-   projeto novo na Netlify começa fechado só para a equipe da Netlify. Quem protege o site é o login do CRM.
-4. Publique e entre no endereço `….netlify.app` com o usuário e a senha.
+2. **Netlify**: entre com o GitHub e importe o repositório `crm-pre-vendas`, dando acesso só a ele. As configurações de
+   montagem vêm do `netlify.toml`. Em **Manage > Versions and previews**, a **Production branch** tem de ser
+   **`producao`**. Em **Manage > Keys and secrets**, crie quatro chaves: `CRM_USUARIO`, `CRM_SENHA`, `SUPABASE_URL` e
+   `SUPABASE_CHAVE`, com `CRM_SENHA` e `SUPABASE_CHAVE` marcadas como **Contains secret values**. Elas ficam só na
+   Netlify e nunca vão para o código nem para a página.
+3. Em **Manage > Who can see it**, a produção fica **Public** (quem protege o site é o login do CRM) e as prévias,
+   **Private**.
+4. Publique de novo e entre no endereço `….netlify.app` com o usuário e a senha.
 
 Segurança e LGPD: o banco fica em São Paulo; a tabela tem a segurança por linha ligada e sem regras, então a chave
 pública do Supabase não lê nem grava nada; só o servidor do site chega aos dados, com a chave secreta; a página só fala
@@ -84,7 +85,7 @@ Environment variables** (no painel novo, **Manage > Keys and secrets**); na Verc
    (a senha). Elas ficam só na Vercel e nunca vão para o código.
 2. Sempre que mudar uma delas, publique de novo: em **Deployments**, abra o menu da última publicação e clique em
    **Redeploy**. Trocar a senha derruba os logins antigos. Na Netlify, o mesmo: mudar uma variável pede uma publicação nova
-   (em **Activity**, abra a última publicação e use **… > Retry with latest branch commit**).
+   (em **Activity**, abra a última publicação e use **More actions > Retry with latest branch commit**).
 
 Sem as duas variáveis, o site mostra "Acesso fechado" para todo mundo. O login vale 12 horas, o usuário não diferencia
 maiúsculas de minúsculas, a senha diferencia, e cada senha errada demora quase um segundo para responder. Por enquanto
