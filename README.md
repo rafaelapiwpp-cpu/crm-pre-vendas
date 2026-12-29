@@ -32,15 +32,19 @@ o Claude e a planilha mestre.
 
 ## Site de uso diário: Netlify + Supabase (uma vez só)
 
-O passo a passo com as telas está no documento "Passo a passo: colocar o CRM no ar (Netlify + Supabase)". Em resumo:
+Já está no ar desde 28/12/2026, nos planos grátis da Netlify e do Supabase (o endereço e as contas ficam com quem cuida do
+sistema). O passo a passo com as telas está no documento "Passo a passo: colocar o CRM no ar (Netlify + Supabase)". Em resumo:
 
 1. **Supabase**: crie o projeto `crm-pre-vendas` na região **South America (São Paulo)**, no plano Free. Em **SQL Editor**,
    rode o arquivo `supabase/banco.sql` inteiro. Copie o endereço do projeto (`https://….supabase.co`) e a chave secreta
    (`sb_secret_…`, em **Settings > API Keys**).
-2. **Netlify**: em **Add new project > Import an existing project**, escolha o repositório `crm-pre-vendas` e a branch
-   **`producao`**. As configurações de montagem vêm do `netlify.toml`. Crie quatro variáveis: `CRM_USUARIO`, `CRM_SENHA`,
-   `SUPABASE_URL` e `SUPABASE_CHAVE`. Elas ficam só na Netlify e nunca vão para o código nem para a página.
-3. Publique e entre no endereço `….netlify.app` com o usuário e a senha.
+2. **Netlify**: em **Import from Git > GitHub**, dê acesso só ao repositório `crm-pre-vendas` e clique em **Import**. Em
+   **Change**, troque **Branch to publish** para **`producao`** (o resto vem do `netlify.toml`). Crie quatro chaves:
+   `CRM_USUARIO`, `CRM_SENHA`, `SUPABASE_URL` e `SUPABASE_CHAVE`, as duas do meio e a última marcadas como
+   **Contains secret values**. Elas ficam só na Netlify e nunca vão para o código nem para a página.
+3. Em **Manage > Who can see it**, deixe a produção aberta e as prévias fechadas (**Private**, aplicado a **Previews only**):
+   projeto novo na Netlify começa fechado só para a equipe da Netlify. Quem protege o site é o login do CRM.
+4. Publique e entre no endereço `….netlify.app` com o usuário e a senha.
 
 Segurança e LGPD: o banco fica em São Paulo; a tabela tem a segurança por linha ligada e sem regras, então a chave
 pública do Supabase não lê nem grava nada; só o servidor do site chega aos dados, com a chave secreta; a página só fala
@@ -52,7 +56,12 @@ O plano grátis da Netlify dá 300 créditos por mês e não cobra nada: se acab
 publicação gasta 15 créditos; o uso do dia a dia gasta pouco (cada 10 mil pedidos custam 2 créditos, e a página pergunta
 "o que mudou?" a cada 15 segundos só com a aba à vista). Por isso a Netlify publica a branch `producao`, e não a `main`:
 as melhorias se juntam na `main` e vão para o ar de uma vez, quando a `producao` é atualizada
-(`git push origin main:producao`). Dá para ver o gasto em **Usage & billing**, na Netlify.
+(`git push origin main:producao`). Dá para ver o gasto em **Manage > Team plan and usage**, na Netlify.
+
+No plano grátis, a Netlify mostra o selo "Powered by Netlify" no canto de baixo, à direita, por cima de tudo. O
+`web/conta.js` mede o selo e guarda a altura em `--selo-h`, e o CSS sobe o aviso de baixo e as barras de botões e dá
+espaço no fim das telas cheias do celular, para nenhum botão ficar embaixo dele (o `test/selo.mjs` confere). Esconder
+o selo só com um plano pago.
 
 O Supabase grátis guarda até 500 MB (sobra para dezenas de milhares de leads) e pausa um projeto parado por uma semana;
 a arrumação diária faz uma leitura por dia para isso não acontecer. Se pausar, **Resume project**, no Supabase, volta tudo
@@ -69,12 +78,13 @@ Depois disso, cada atualização enviada para a branch `main` vai para o ar sozi
 
 Os dois sites só abrem com usuário e senha. A trava (`servidor/login.js`) roda no servidor antes de entregar qualquer
 arquivo do site, então sem login nem os scripts do painel saem. Na Netlify, as variáveis ficam em **Project configuration >
-Environment variables**; na Vercel, como abaixo.
+Environment variables** (no painel novo, **Manage > Keys and secrets**); na Vercel, como abaixo.
 
 1. No projeto da Vercel, em **Settings > Environment Variables**, crie `CRM_USUARIO` (o nome de quem entra) e `CRM_SENHA`
    (a senha). Elas ficam só na Vercel e nunca vão para o código.
 2. Sempre que mudar uma delas, publique de novo: em **Deployments**, abra o menu da última publicação e clique em
-   **Redeploy**. Trocar a senha derruba os logins antigos. Na Netlify, o mesmo: mudar uma variável pede uma publicação nova.
+   **Redeploy**. Trocar a senha derruba os logins antigos. Na Netlify, o mesmo: mudar uma variável pede uma publicação nova
+   (em **Activity**, abra a última publicação e use **… > Retry with latest branch commit**).
 
 Sem as duas variáveis, o site mostra "Acesso fechado" para todo mundo. O login vale 12 horas, o usuário não diferencia
 maiúsculas de minúsculas, a senha diferencia, e cada senha errada demora quase um segundo para responder. Por enquanto
@@ -82,8 +92,8 @@ maiúsculas de minúsculas, a senha diferencia, e cada senha errada demora quase
 
 ## Como atualizar
 
-1. Mude os arquivos em `crm/` e rode os testes (`node test/<nome>.mjs`, por exemplo `node test/web.mjs`, `node test/login.mjs`
-   e `node test/online.mjs`).
+1. Mude os arquivos em `crm/` e rode os testes (`node test/<nome>.mjs`, por exemplo `node test/web.mjs`, `node test/login.mjs`,
+   `node test/online.mjs` e `node test/selo.mjs`).
 2. Envie para o GitHub, na `main`. A Vercel atualiza a versão de teste sozinha.
 3. Para o site de uso diário, junte as melhorias e atualize a `producao` de uma vez (`git push origin main:producao`).
 4. O painel no Claude é atualizado à parte, com os mesmos arquivos de `crm/`.

@@ -11,6 +11,9 @@
 <script src="tema.js"></script>
 <style>
 :root {
+  /* Altura do selo "Powered by Netlify" que o plano grátis da Netlify fixa no canto de baixo, à direita, por cima de tudo.
+     Fica 0 fora da Netlify; o web/conta.js mede o selo quando ele aparece, e as barras e avisos de baixo sobem essa altura. */
+  --selo-h: 0px;
   /* Fundo claro e limpo, superfícies brancas com cantos arredondados, tinta quase preta e um rosa só onde algo merece destaque.
      As etapas do funil andam numa rampa de rosa, do claro ao escuro. Cada número de WhatsApp mantém a cor que ela escolheu. */
   color-scheme: light;
@@ -340,7 +343,7 @@ details[open] > summary { margin-bottom: 8px; }
 .heroi span { color: var(--tinta2); font-size: .8125rem; font-weight: 500; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 480px); gap: 20px; align-items: start; }
 .split > section, .split > div { min-width: 0; }
-.painel { position: sticky; top: 80px; display: grid; gap: 16px; max-height: calc(100vh - 96px); overflow: auto; padding: 20px; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; box-shadow: var(--sombra); overscroll-behavior: contain; }
+.painel { position: sticky; top: 80px; display: grid; gap: 16px; max-height: calc(100vh - 96px - var(--selo-h)); overflow: auto; padding: 20px; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; box-shadow: var(--sombra); overscroll-behavior: contain; }
 .painel-volta { display: none; }
 .lista-t { display: grid; gap: 18px; align-content: start; }
 .fila { display: grid; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); overflow: hidden; }
@@ -411,6 +414,7 @@ li.lin { cursor: default; }
 .ae { display: grid; gap: 10px; }
 /* Os botões de envio ficam sempre à vista no pé do painel (ou da janela), mesmo com a conversa comprida. */
 .painel .ae, .cx-conv .ae { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 12px 16px 16px; background: var(--sup2); border-top: 1px solid var(--linha); border-radius: 0 0 16px 16px; }
+.cx-conv .ae { bottom: var(--selo-h); }
 .trava { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; background: var(--alerta-suave); border-radius: 12px; color: var(--alerta-tx); font-size: .875rem; font-weight: 500; }
 .ia { display: grid; gap: 8px; padding: 12px 14px; background: var(--rosa-suave); border-radius: 12px; font-size: .875rem; }
 .ia label { display: block; font-size: .875rem; font-weight: 500; }
@@ -584,7 +588,7 @@ li.lin { cursor: default; }
 .abas-num b { font-size: 1.625rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .abas-num span { color: var(--tinta2); font-size: .8125rem; font-weight: 500; }
 .caixa-in { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.cx { position: sticky; top: 80px; display: grid; max-height: calc(100vh - 96px); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); overscroll-behavior: contain; scrollbar-width: thin; }
+.cx { position: sticky; top: 80px; display: grid; max-height: calc(100vh - 96px - var(--selo-h)); overflow-y: auto; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); overscroll-behavior: contain; scrollbar-width: thin; }
 .cx-i { border-bottom: 1px solid var(--linha); }
 .cx-i:last-child { border-bottom: 0; }
 .cx-b { appearance: none; width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 3px 10px; padding: 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -637,7 +641,7 @@ dialog:focus { outline: none; }
 .pergs .lado { flex-wrap: nowrap; margin-top: 6px; }
 .escolhido { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; background: var(--sup2); border: 1px solid var(--linha); border-radius: 12px; }
 .rodape { padding-top: 16px; border-top: 1px solid var(--linha); }
-#toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(560px, calc(100% - 32px)); padding: 12px 16px; background: #1d1d1f; color: #f5f5f7; border-radius: 14px; box-shadow: 0 12px 36px rgb(0 0 0 / .28); font-size: .875rem; font-weight: 500; opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .18s, transform .18s; }
+#toast { position: fixed; left: 50%; bottom: calc(24px + var(--selo-h)); z-index: 50; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(560px, calc(100% - 32px)); padding: 12px 16px; background: #1d1d1f; color: #f5f5f7; border-radius: 14px; box-shadow: 0 12px 36px rgb(0 0 0 / .28); font-size: .875rem; font-weight: 500; opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .18s, transform .18s; }
 #toast.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 #toast .btn { background: transparent; border-color: rgb(255 255 255 / .4); color: inherit; }
 
@@ -734,12 +738,12 @@ textarea.instr { width: 100%; font: .8125rem/1.55 ui-monospace, "SF Mono", Menlo
 @media (max-width: 1180px) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .painel { display: none; }
-  .tela-foco .painel { display: grid; position: fixed; inset: 0; z-index: 25; max-height: none; border: 0; border-radius: 0; padding: 16px 16px 40px; align-content: start; }
+  .tela-foco .painel { display: grid; position: fixed; inset: 0; z-index: 25; max-height: none; border: 0; border-radius: 0; padding: 16px 16px calc(40px + var(--selo-h)); align-content: start; }
   .tela-foco .painel-volta { display: inline-flex; justify-self: start; }
   .caixa-in { grid-template-columns: minmax(0, 1fr); }
   .cx { position: static; max-height: none; }
   .cx-conv { display: none; }
-  .cx-conv.aberta { display: grid; position: fixed; inset: 0; z-index: 25; overflow: auto; border: 0; border-radius: 0; padding: 16px 16px 40px; }
+  .cx-conv.aberta { display: grid; position: fixed; inset: 0; z-index: 25; overflow: auto; border: 0; border-radius: 0; padding: 16px 16px calc(40px + var(--selo-h)); }
   .cx-conv.aberta .painel-volta { display: inline-flex; justify-self: start; }
   .cx-conv .tl { max-height: none; }
   .c6, .c8, .c4 { grid-column: 1 / -1; }

@@ -26,3 +26,19 @@ const mostra = s => { banco.dataset.s = s; banco.textContent = TEXTO[s] || TEXTO
 mostra(situacaoBanco());
 addEventListener('crm-banco', e => mostra(e.detail));
 document.getElementById('corpo')?.prepend(faixa);
+
+/* No plano grátis, a Netlify põe o selo "Powered by Netlify" (um iframe) fixo no canto de baixo, à direita, por cima de
+   tudo. Medimos a altura dele e guardamos em --selo-h: o aviso de baixo e as barras de botões sobem isso e ficam à vista.
+   Se o selo sair (plano pago), a medida volta a 0 sozinha. */
+let selo = null;
+const olhaTamanho = 'ResizeObserver' in globalThis ? new ResizeObserver(() => medeSelo()) : null;
+const medeSelo = () => {
+  const f = document.getElementById('nl-badge-frame');
+  if (f !== selo) { selo = f; olhaTamanho?.disconnect(); if (f) { olhaTamanho?.observe(f); setTimeout(medeSelo, 1500); } }
+  const r = f && getComputedStyle(f).display !== 'none' ? f.getBoundingClientRect() : null;
+  const h = r && r.width > 0 && r.bottom >= innerHeight - 2 ? Math.min(Math.ceil(r.height), 120) : 0;
+  document.documentElement.style.setProperty('--selo-h', h + 'px');
+};
+new MutationObserver(() => medeSelo()).observe(document.body, { childList: true });
+addEventListener('resize', () => medeSelo());
+medeSelo();

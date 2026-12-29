@@ -228,6 +228,13 @@ try {
   await A.page.setViewportSize({ width: 390, height: 844 }); await A.page.waitForTimeout(400);
   ok(await A.page.isVisible('#conta-web') && await A.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no celular a faixa aparece e nada passa da largura da tela');
   await A.page.screenshot({ path: path.join(raiz, 'test', 'fotos', 'online-celular.png') });
+  // O plano grátis da Netlify põe o selo "Powered by Netlify" (um iframe de 197×64) fixo no canto de baixo, à direita.
+  const seloH = () => A.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--selo-h').trim());
+  ok(await seloH() === '0px', 'sem o selo da Netlify, nada muda no painel');
+  await A.page.evaluate(() => { const f = document.createElement('iframe'); f.id = 'nl-badge-frame'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:197px;height:64px;border:0;z-index:2147483645'; document.body.append(f); });
+  ok(await ate(async () => await seloH() === '64px'), 'quando o selo aparece, o painel mede a altura dele (o test/selo.mjs confere que nada fica embaixo)');
+  await A.page.evaluate(() => document.getElementById('nl-badge-frame').remove());
+  ok(await ate(async () => await seloH() === '0px'), 'se o selo sair (plano pago), a medida volta a zero');
   await A.ctx.close(); await B.ctx.close();
 
   console.log('--- 13. nenhuma chave na página');
